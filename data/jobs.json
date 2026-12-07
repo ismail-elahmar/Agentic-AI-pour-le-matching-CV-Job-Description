@@ -1,0 +1,1240 @@
+[
+  {
+    "job_id": "JOB-001",
+    "title": "Data Scientist",
+    "description": "Concevoir des modèles prédictifs, analyser des données complexes et présenter les résultats aux équipes métier.",
+    "required_degree": "Master en Data Science, Statistiques ou domaine équivalent",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Python",
+      "Machine Learning",
+      "SQL",
+      "Statistiques"
+    ],
+    "preferred_skills": [
+      "Scikit-learn",
+      "TensorFlow",
+      "Power BI"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-002",
+    "title": "Data Analyst",
+    "description": "Collecter, nettoyer et analyser les données afin de produire des tableaux de bord et des recommandations.",
+    "required_degree": "Licence ou Master en Data Analytics, Statistiques ou Informatique",
+    "min_experience_years": 1,
+    "required_skills": [
+      "SQL",
+      "Excel",
+      "Power BI",
+      "Analyse de données"
+    ],
+    "preferred_skills": [
+      "Python",
+      "Tableau",
+      "DAX"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-003",
+    "title": "Data Engineer",
+    "description": "Construire et maintenir des pipelines de données fiables pour les plateformes analytiques.",
+    "required_degree": "Bac+5 en Informatique ou Data Engineering",
+    "min_experience_years": 3,
+    "required_skills": [
+      "Python",
+      "SQL",
+      "ETL",
+      "Spark"
+    ],
+    "preferred_skills": [
+      "Kafka",
+      "Airflow",
+      "Docker"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-004",
+    "title": "Machine Learning Engineer",
+    "description": "Développer, déployer et surveiller des modèles de machine learning en production.",
+    "required_degree": "Master en Intelligence Artificielle ou Informatique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Python",
+      "Machine Learning",
+      "Scikit-learn",
+      "API REST"
+    ],
+    "preferred_skills": [
+      "MLflow",
+      "Docker",
+      "Kubernetes"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Tanger",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-005",
+    "title": "Développeur Python",
+    "description": "Développer des applications backend, concevoir des API et assurer la qualité du code.",
+    "required_degree": "Licence ou Master en Informatique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Python",
+      "Git",
+      "SQL",
+      "API REST"
+    ],
+    "preferred_skills": [
+      "FastAPI",
+      "Django",
+      "Docker"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Agadir",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-006",
+    "title": "Développeur Backend Java",
+    "description": "Concevoir des services backend robustes et intégrer des bases de données relationnelles.",
+    "required_degree": "Bac+5 en Informatique",
+    "min_experience_years": 3,
+    "required_skills": [
+      "Java",
+      "Spring Boot",
+      "SQL",
+      "Git"
+    ],
+    "preferred_skills": [
+      "Docker",
+      "Kafka",
+      "Microservices"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-007",
+    "title": "Développeur Frontend React",
+    "description": "Créer des interfaces web accessibles, performantes et adaptées aux différents écrans.",
+    "required_degree": "Bac+3 en Informatique ou expérience équivalente",
+    "min_experience_years": 2,
+    "required_skills": [
+      "JavaScript",
+      "React",
+      "HTML",
+      "CSS"
+    ],
+    "preferred_skills": [
+      "TypeScript",
+      "Vite",
+      "Jest"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-008",
+    "title": "Développeur Full Stack",
+    "description": "Développer des fonctionnalités frontend et backend et participer à la conception technique.",
+    "required_degree": "Licence ou Master en Informatique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "JavaScript",
+      "React",
+      "Node.js",
+      "SQL"
+    ],
+    "preferred_skills": [
+      "TypeScript",
+      "Docker",
+      "PostgreSQL"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Marrakech",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-009",
+    "title": "Développeur Mobile Android",
+    "description": "Développer et maintenir des applications mobiles Android.",
+    "required_degree": "Licence en Informatique ou Génie logiciel",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Kotlin",
+      "Android",
+      "REST API",
+      "Git"
+    ],
+    "preferred_skills": [
+      "Jetpack Compose",
+      "Firebase",
+      "MVVM"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-010",
+    "title": "Développeur React Native",
+    "description": "Créer des applications mobiles multiplateformes et intégrer les services backend.",
+    "required_degree": "Licence en Informatique",
+    "min_experience_years": 1,
+    "required_skills": [
+      "React Native",
+      "JavaScript",
+      "REST API",
+      "Git"
+    ],
+    "preferred_skills": [
+      "TypeScript",
+      "Expo",
+      "Firebase"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Agadir",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-011",
+    "title": "Ingénieur DevOps",
+    "description": "Automatiser les déploiements, gérer l'infrastructure et améliorer la fiabilité des services.",
+    "required_degree": "Bac+5 en Informatique ou Systèmes",
+    "min_experience_years": 3,
+    "required_skills": [
+      "Linux",
+      "Docker",
+      "CI/CD",
+      "Git"
+    ],
+    "preferred_skills": [
+      "Kubernetes",
+      "Terraform",
+      "AWS"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-012",
+    "title": "Administrateur Systèmes Linux",
+    "description": "Administrer les serveurs Linux, gérer les sauvegardes et résoudre les incidents systèmes.",
+    "required_degree": "Bac+3 en Réseaux et Systèmes",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Linux",
+      "Bash",
+      "Réseaux",
+      "Administration système"
+    ],
+    "preferred_skills": [
+      "Ansible",
+      "Docker",
+      "Prometheus"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-013",
+    "title": "Ingénieur Cloud",
+    "description": "Concevoir et exploiter des infrastructures cloud sécurisées et évolutives.",
+    "required_degree": "Bac+5 en Cloud Computing ou Informatique",
+    "min_experience_years": 3,
+    "required_skills": [
+      "Cloud",
+      "Linux",
+      "Réseaux",
+      "Docker"
+    ],
+    "preferred_skills": [
+      "AWS",
+      "Azure",
+      "Terraform"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-014",
+    "title": "Analyste Cybersécurité",
+    "description": "Surveiller les systèmes, analyser les alertes et contribuer à la réponse aux incidents.",
+    "required_degree": "Bac+5 en Cybersécurité ou Réseaux",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Cybersécurité",
+      "Réseaux",
+      "Linux",
+      "SIEM"
+    ],
+    "preferred_skills": [
+      "Splunk",
+      "Python",
+      "ISO 27001"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-015",
+    "title": "Pentester Junior",
+    "description": "Réaliser des tests d'intrusion autorisés et documenter les vulnérabilités découvertes.",
+    "required_degree": "Licence ou Master en Cybersécurité",
+    "min_experience_years": 1,
+    "required_skills": [
+      "Sécurité informatique",
+      "Réseaux",
+      "Linux",
+      "OWASP"
+    ],
+    "preferred_skills": [
+      "Burp Suite",
+      "Metasploit",
+      "Python"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-016",
+    "title": "Administrateur Base de Données",
+    "description": "Administrer les bases de données, optimiser les requêtes et assurer leur disponibilité.",
+    "required_degree": "Bac+3 ou Bac+5 en Informatique",
+    "min_experience_years": 3,
+    "required_skills": [
+      "SQL",
+      "PostgreSQL",
+      "Sauvegarde",
+      "Performance"
+    ],
+    "preferred_skills": [
+      "Oracle",
+      "MySQL",
+      "Monitoring"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Fès",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-017",
+    "title": "Ingénieur Big Data",
+    "description": "Concevoir des architectures distribuées et traiter de grands volumes de données.",
+    "required_degree": "Master en Big Data, Informatique ou Data Engineering",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Spark",
+      "Python",
+      "SQL",
+      "Hadoop"
+    ],
+    "preferred_skills": [
+      "Kafka",
+      "Airflow",
+      "MinIO"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-018",
+    "title": "Consultant Business Intelligence",
+    "description": "Recueillir les besoins métier et développer des solutions de reporting décisionnel.",
+    "required_degree": "Master en BI, Informatique de gestion ou Data",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Power BI",
+      "SQL",
+      "Modélisation de données",
+      "ETL"
+    ],
+    "preferred_skills": [
+      "SSAS",
+      "Talend",
+      "DAX"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-019",
+    "title": "Développeur Power BI",
+    "description": "Créer des modèles de données, des mesures DAX et des rapports interactifs.",
+    "required_degree": "Licence ou Master en Informatique ou Gestion",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Power BI",
+      "DAX",
+      "SQL",
+      "Power Query"
+    ],
+    "preferred_skills": [
+      "SSAS",
+      "Python",
+      "Azure"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-020",
+    "title": "Ingénieur QA Automation",
+    "description": "Concevoir des stratégies de test et automatiser les tests fonctionnels et API.",
+    "required_degree": "Licence en Informatique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Tests logiciels",
+      "Python",
+      "Selenium",
+      "API testing"
+    ],
+    "preferred_skills": [
+      "Playwright",
+      "Jenkins",
+      "Postman"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Tanger",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-021",
+    "title": "Chef de Projet IT",
+    "description": "Planifier les projets informatiques, coordonner les équipes et suivre les risques et délais.",
+    "required_degree": "Bac+5 en Informatique ou Management de projet",
+    "min_experience_years": 4,
+    "required_skills": [
+      "Gestion de projet",
+      "Agile",
+      "Communication",
+      "Jira"
+    ],
+    "preferred_skills": [
+      "Scrum",
+      "PMP",
+      "Confluence"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-022",
+    "title": "Business Analyst",
+    "description": "Analyser les processus métier, formaliser les besoins et faciliter la communication avec les équipes techniques.",
+    "required_degree": "Master en Systèmes d'Information ou Gestion",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Analyse métier",
+      "SQL",
+      "UML",
+      "Documentation"
+    ],
+    "preferred_skills": [
+      "BPMN",
+      "Power BI",
+      "Jira"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-023",
+    "title": "UX/UI Designer",
+    "description": "Concevoir des parcours utilisateurs et des interfaces intuitives à partir de recherches et tests utilisateurs.",
+    "required_degree": "Licence en Design, Multimédia ou domaine équivalent",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Figma",
+      "UX research",
+      "UI design",
+      "Prototypage"
+    ],
+    "preferred_skills": [
+      "Design system",
+      "Adobe XD",
+      "Accessibilité"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Marrakech",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-024",
+    "title": "Product Owner",
+    "description": "Définir la vision produit, prioriser le backlog et coordonner les parties prenantes.",
+    "required_degree": "Bac+5 en Informatique, Gestion ou domaine équivalent",
+    "min_experience_years": 3,
+    "required_skills": [
+      "Product management",
+      "Agile",
+      "User stories",
+      "Jira"
+    ],
+    "preferred_skills": [
+      "Scrum",
+      "Analytics",
+      "UX"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-025",
+    "title": "Ingénieur Réseaux",
+    "description": "Concevoir, configurer et maintenir les infrastructures réseaux de l'entreprise.",
+    "required_degree": "Bac+3 ou Bac+5 en Réseaux et Télécommunications",
+    "min_experience_years": 2,
+    "required_skills": [
+      "TCP/IP",
+      "Routing",
+      "Switching",
+      "Cisco"
+    ],
+    "preferred_skills": [
+      "CCNA",
+      "Firewall",
+      "Wireshark"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Agadir",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-026",
+    "title": "Technicien Support Informatique",
+    "description": "Assurer le support utilisateur, diagnostiquer les incidents et gérer les équipements informatiques.",
+    "required_degree": "Bac+2 en Informatique ou Réseaux",
+    "min_experience_years": 1,
+    "required_skills": [
+      "Windows",
+      "Support technique",
+      "Réseaux",
+      "Dépannage"
+    ],
+    "preferred_skills": [
+      "Active Directory",
+      "Linux",
+      "ITIL"
+    ],
+    "languages": [
+      "Français",
+      "Arabe"
+    ],
+    "location": "Agadir",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-027",
+    "title": "Ingénieur Intelligence Artificielle",
+    "description": "Concevoir des solutions IA et intégrer des modèles dans des applications métiers.",
+    "required_degree": "Master ou diplôme d'ingénieur en IA",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Python",
+      "Deep Learning",
+      "Machine Learning",
+      "Mathématiques"
+    ],
+    "preferred_skills": [
+      "PyTorch",
+      "TensorFlow",
+      "MLOps"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-028",
+    "title": "Ingénieur NLP",
+    "description": "Développer des systèmes de traitement automatique du langage et évaluer leur performance.",
+    "required_degree": "Master en IA, NLP ou Informatique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Python",
+      "NLP",
+      "Transformers",
+      "Machine Learning"
+    ],
+    "preferred_skills": [
+      "Hugging Face",
+      "BERT",
+      "spaCy"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-029",
+    "title": "Ingénieur Computer Vision",
+    "description": "Développer des systèmes de vision par ordinateur pour la détection et la classification d'images.",
+    "required_degree": "Master en IA ou Vision par ordinateur",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Python",
+      "OpenCV",
+      "Deep Learning",
+      "CNN"
+    ],
+    "preferred_skills": [
+      "PyTorch",
+      "YOLO",
+      "TensorFlow"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Tanger",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-030",
+    "title": "Développeur Blockchain",
+    "description": "Développer et tester des smart contracts et des applications décentralisées.",
+    "required_degree": "Bac+5 en Informatique ou Blockchain",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Solidity",
+      "JavaScript",
+      "Ethereum",
+      "Git"
+    ],
+    "preferred_skills": [
+      "Hardhat",
+      "Web3.js",
+      "Ganache"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-031",
+    "title": "Ingénieur Logiciel C++",
+    "description": "Développer des composants logiciels performants et participer à leur optimisation.",
+    "required_degree": "Bac+5 en Informatique ou Génie logiciel",
+    "min_experience_years": 3,
+    "required_skills": [
+      "C++",
+      "Algorithmique",
+      "Structures de données",
+      "Git"
+    ],
+    "preferred_skills": [
+      "Linux",
+      "CMake",
+      "Multithreading"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-032",
+    "title": "Développeur PHP Laravel",
+    "description": "Concevoir des applications web backend et maintenir des API avec Laravel.",
+    "required_degree": "Licence en Informatique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "PHP",
+      "Laravel",
+      "MySQL",
+      "REST API"
+    ],
+    "preferred_skills": [
+      "Redis",
+      "Docker",
+      "Vue.js"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Marrakech",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-033",
+    "title": "Développeur Node.js",
+    "description": "Développer des services backend avec Node.js et assurer leur intégration avec les bases de données.",
+    "required_degree": "Licence ou Master en Informatique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Node.js",
+      "JavaScript",
+      "Express",
+      "SQL"
+    ],
+    "preferred_skills": [
+      "NestJS",
+      "MongoDB",
+      "Docker"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-034",
+    "title": "Architecte Solutions",
+    "description": "Définir l'architecture des applications et garantir leur cohérence, sécurité et évolutivité.",
+    "required_degree": "Bac+5 en Informatique",
+    "min_experience_years": 6,
+    "required_skills": [
+      "Architecture logicielle",
+      "Cloud",
+      "Microservices",
+      "Sécurité"
+    ],
+    "preferred_skills": [
+      "AWS",
+      "Kubernetes",
+      "TOGAF"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-035",
+    "title": "Ingénieur MLOps",
+    "description": "Industrialiser les pipelines ML, automatiser les entraînements et surveiller les modèles.",
+    "required_degree": "Master en IA, Data ou Informatique",
+    "min_experience_years": 3,
+    "required_skills": [
+      "Python",
+      "Docker",
+      "MLflow",
+      "CI/CD"
+    ],
+    "preferred_skills": [
+      "Kubernetes",
+      "Airflow",
+      "Kubeflow"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-036",
+    "title": "Analyste Financier",
+    "description": "Analyser les performances financières, élaborer des prévisions et préparer des rapports de gestion.",
+    "required_degree": "Master en Finance, Comptabilité ou Gestion",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Excel",
+      "Analyse financière",
+      "Comptabilité",
+      "Reporting"
+    ],
+    "preferred_skills": [
+      "Power BI",
+      "SAP",
+      "Python"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-037",
+    "title": "Comptable",
+    "description": "Assurer la saisie comptable, les rapprochements et la préparation des déclarations périodiques.",
+    "required_degree": "Bac+3 en Comptabilité ou Finance",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Comptabilité générale",
+      "Excel",
+      "Fiscalité",
+      "Sage"
+    ],
+    "preferred_skills": [
+      "SAP",
+      "Audit",
+      "Reporting"
+    ],
+    "languages": [
+      "Français",
+      "Arabe"
+    ],
+    "location": "Agadir",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-038",
+    "title": "Responsable Ressources Humaines",
+    "description": "Piloter le recrutement, l'administration du personnel et le développement des compétences.",
+    "required_degree": "Master en Ressources Humaines ou Gestion",
+    "min_experience_years": 4,
+    "required_skills": [
+      "Recrutement",
+      "Droit du travail",
+      "Gestion RH",
+      "Communication"
+    ],
+    "preferred_skills": [
+      "SIRH",
+      "Formation",
+      "People analytics"
+    ],
+    "languages": [
+      "Français",
+      "Arabe"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-039",
+    "title": "Chargé de Recrutement IT",
+    "description": "Identifier les profils techniques, conduire les entretiens et accompagner les candidats.",
+    "required_degree": "Licence ou Master en RH, Gestion ou Psychologie",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Sourcing",
+      "Recrutement",
+      "Entretien",
+      "LinkedIn Recruiter"
+    ],
+    "preferred_skills": [
+      "ATS",
+      "IT skills assessment",
+      "Anglais"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-040",
+    "title": "Spécialiste Marketing Digital",
+    "description": "Déployer les campagnes digitales, analyser les performances et optimiser l'acquisition.",
+    "required_degree": "Licence ou Master en Marketing",
+    "min_experience_years": 2,
+    "required_skills": [
+      "SEO",
+      "SEA",
+      "Google Analytics",
+      "Réseaux sociaux"
+    ],
+    "preferred_skills": [
+      "Meta Ads",
+      "Content marketing",
+      "Power BI"
+    ],
+    "languages": [
+      "Français",
+      "Arabe"
+    ],
+    "location": "Marrakech",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-041",
+    "title": "Community Manager",
+    "description": "Animer les communautés en ligne, produire du contenu et suivre les indicateurs d'engagement.",
+    "required_degree": "Bac+3 en Communication ou Marketing",
+    "min_experience_years": 1,
+    "required_skills": [
+      "Réseaux sociaux",
+      "Création de contenu",
+      "Canva",
+      "Rédaction"
+    ],
+    "preferred_skills": [
+      "Meta Business Suite",
+      "Montage vidéo",
+      "Analytics"
+    ],
+    "languages": [
+      "Français",
+      "Arabe"
+    ],
+    "location": "Agadir",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-042",
+    "title": "Commercial B2B",
+    "description": "Développer un portefeuille clients professionnels, négocier les contrats et suivre les ventes.",
+    "required_degree": "Bac+3 en Commerce ou Gestion",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Prospection",
+      "Négociation",
+      "CRM",
+      "Communication"
+    ],
+    "preferred_skills": [
+      "Salesforce",
+      "HubSpot",
+      "Anglais"
+    ],
+    "languages": [
+      "Français",
+      "Arabe"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-043",
+    "title": "Responsable Supply Chain",
+    "description": "Optimiser les flux logistiques, les stocks et la coordination avec les fournisseurs.",
+    "required_degree": "Master en Logistique ou Supply Chain",
+    "min_experience_years": 4,
+    "required_skills": [
+      "Logistique",
+      "Gestion des stocks",
+      "Excel",
+      "Planification"
+    ],
+    "preferred_skills": [
+      "SAP",
+      "Power BI",
+      "Lean management"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Tanger",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-044",
+    "title": "Ingénieur Industriel",
+    "description": "Améliorer les processus de production, réduire les coûts et suivre les indicateurs qualité.",
+    "required_degree": "Diplôme d'ingénieur en Génie industriel",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Amélioration continue",
+      "Lean",
+      "Excel",
+      "Gestion de production"
+    ],
+    "preferred_skills": [
+      "Six Sigma",
+      "Power BI",
+      "SAP"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Kénitra",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-045",
+    "title": "Technicien Électronique",
+    "description": "Installer, tester et réparer des équipements électroniques et réaliser des opérations de maintenance.",
+    "required_degree": "Bac+2 en Électronique ou Électrotechnique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Électronique",
+      "Lecture de schémas",
+      "Diagnostic",
+      "Maintenance"
+    ],
+    "preferred_skills": [
+      "Automatisme",
+      "Arduino",
+      "Instrumentation"
+    ],
+    "languages": [
+      "Français",
+      "Arabe"
+    ],
+    "location": "Tanger",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-046",
+    "title": "Ingénieur Énergies Renouvelables",
+    "description": "Étudier et suivre des projets solaires ou éoliens et évaluer leur performance énergétique.",
+    "required_degree": "Bac+5 en Énergie ou Génie électrique",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Énergies renouvelables",
+      "Électricité",
+      "Dimensionnement",
+      "Excel"
+    ],
+    "preferred_skills": [
+      "PV*SOL",
+      "AutoCAD",
+      "PVsyst"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Ouarzazate",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-047",
+    "title": "Architecte Bâtiment",
+    "description": "Concevoir des projets architecturaux, produire les plans et coordonner les intervenants.",
+    "required_degree": "Diplôme d'architecte",
+    "min_experience_years": 3,
+    "required_skills": [
+      "AutoCAD",
+      "Conception architecturale",
+      "Réglementation",
+      "Revit"
+    ],
+    "preferred_skills": [
+      "BIM",
+      "SketchUp",
+      "Lumion"
+    ],
+    "languages": [
+      "Français"
+    ],
+    "location": "Marrakech",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-048",
+    "title": "Technicien Génie Civil",
+    "description": "Participer au suivi des chantiers, contrôler les travaux et vérifier la conformité technique.",
+    "required_degree": "Bac+2 en Génie Civil",
+    "min_experience_years": 2,
+    "required_skills": [
+      "Lecture de plans",
+      "Métré",
+      "Suivi de chantier",
+      "AutoCAD"
+    ],
+    "preferred_skills": [
+      "Revit",
+      "Excel",
+      "Topographie"
+    ],
+    "languages": [
+      "Français",
+      "Arabe"
+    ],
+    "location": "Agadir",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-049",
+    "title": "Ingénieur QA Logiciel",
+    "description": "Définir les plans de validation, analyser les anomalies et améliorer les processus qualité.",
+    "required_degree": "Bac+5 en Informatique",
+    "min_experience_years": 3,
+    "required_skills": [
+      "Test logiciel",
+      "ISTQB",
+      "SQL",
+      "Jira"
+    ],
+    "preferred_skills": [
+      "Automation testing",
+      "Postman",
+      "Jenkins"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Rabat",
+    "employment_type": "CDI",
+    "status": "published"
+  },
+  {
+    "job_id": "JOB-050",
+    "title": "Scrum Master",
+    "description": "Faciliter les cérémonies Agile, accompagner l'équipe et lever les obstacles à la livraison.",
+    "required_degree": "Licence ou Master en Informatique ou Management",
+    "min_experience_years": 3,
+    "required_skills": [
+      "Scrum",
+      "Agile",
+      "Facilitation",
+      "Jira"
+    ],
+    "preferred_skills": [
+      "PSM",
+      "Kanban",
+      "Coaching"
+    ],
+    "languages": [
+      "Français",
+      "Anglais"
+    ],
+    "location": "Casablanca",
+    "employment_type": "CDI",
+    "status": "published"
+  }
+]
