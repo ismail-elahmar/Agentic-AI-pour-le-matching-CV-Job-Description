@@ -1,10 +1,11 @@
 
 import sqlite3
 import json
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "recruitment.db"
+DB_PATH = Path(os.getenv("DATABASE_PATH", BASE_DIR / "recruitment.db")).resolve()
 
 
 # ============================================================
@@ -72,7 +73,8 @@ def init_db():
             "preferred_skills": "TEXT",
             "languages": "TEXT",
             "location": "TEXT",
-            "employment_type": "TEXT"
+            "employment_type": "TEXT",
+            "status": "TEXT DEFAULT 'published'",
         }
 
         for column, column_type in new_job_columns.items():
@@ -80,6 +82,12 @@ def init_db():
                 db.execute(
                     f"ALTER TABLE jobs ADD COLUMN {column} {column_type}"
                 )
+
+        db.execute("""
+            UPDATE jobs
+            SET status = 'published'
+            WHERE status IS NULL OR status = ''
+        """)
 
         db.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_external_job_id
@@ -234,21 +242,95 @@ def update_user_password(user_id, password_hash):
 # JOBS
 # ============================================================
 
-def create_job(title, description, requirements):
+def create_job(title, description, requirements, status="published"):
     with get_connection() as db:
         cursor = db.execute("""
             INSERT INTO jobs (
-                title, description, requirements
+                title, description, requirements, required_degree,
+                min_experience_years, required_skills, preferred_skills,
+                languages, location, employment_type, status
             )
-            VALUES (?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             title,
             description,
-            json.dumps(requirements, ensure_ascii=False)
+            json.dumps(requirements, ensure_ascii=False),
+            requirements.get("required_degree"),
+            requirements.get("min_experience_years", 0),
+            json.dumps(requirements.get("required_skills", []), ensure_ascii=False),
+            json.dumps(requirements.get("preferred_skills", []), ensure_ascii=False),
+            json.dumps(requirements.get("languages", []), ensure_ascii=False),
+            requirements.get("location"),
+            requirements.get("employment_type", "CDI"),
+            status
         ))
 
         db.commit()
         return cursor.lastrowid
+
+
+def get_admin_jobs():
+    with get_connection() as db:
+        rows = db.execute("""
+            SELECT
+                id, external_job_id, title, description, requirements,
+                required_degree, min_experience_years, required_skills,
+                preferred_skills, languages, location, employment_type,
+                status, created_at
+            FROM jobs
+            ORDER BY created_at DESC
+        """).fetchall()
+
+    jobs = []
+    for row in rows:
+        job = dict(row)
+        try:
+            job["requirements"] = json.loads(job["requirements"] or "{}")
+        except (json.JSONDecodeError, TypeError):
+            job["requirements"] = {}
+        if not isinstance(job["requirements"], dict):
+            job["requirements"] = {}
+        for field in ("required_skills", "preferred_skills", "languages"):
+            try:
+                stored_value = job[field]
+                parsed_value = json.loads(stored_value) if stored_value else []
+            except (json.JSONDecodeError, TypeError):
+                parsed_value = []
+            fallback = job["requirements"].get(field, [])
+            job[field] = (
+                parsed_value
+                if isinstance(parsed_value, list)
+                else fallback if isinstance(fallback, list) else []
+            )
+        jobs.append(job)
+    return jobs
+
+
+def update_job(job_id, title, description, requirements, status):
+    with get_connection() as db:
+        cursor = db.execute("""
+            UPDATE jobs
+            SET title = ?, description = ?, requirements = ?,
+                required_degree = ?, min_experience_years = ?,
+                required_skills = ?, preferred_skills = ?, languages = ?,
+                location = ?, employment_type = ?, status = ?
+            WHERE id = ?
+        """, (
+            title,
+            description,
+            json.dumps(requirements, ensure_ascii=False),
+            requirements.get("required_degree"),
+            requirements.get("min_experience_years", 0),
+            json.dumps(requirements.get("required_skills", []), ensure_ascii=False),
+            json.dumps(requirements.get("preferred_skills", []), ensure_ascii=False),
+            json.dumps(requirements.get("languages", []), ensure_ascii=False),
+            requirements.get("location"),
+            requirements.get("employment_type", "CDI"),
+            status,
+            job_id
+        ))
+        db.commit()
+        return cursor.rowcount == 1
 
 
 def get_job(job_id, published_only=True):
@@ -298,9 +380,10 @@ def get_public_jobs():
             "languages"
         ):
             try:
-                job[field] = json.loads(job[field] or "[]")
+                parsed_value = json.loads(job[field] or "[]")
             except (json.JSONDecodeError, TypeError):
-                job[field] = []
+                parsed_value = []
+            job[field] = parsed_value if isinstance(parsed_value, list) else []
 
         try:
             job["requirements"] = json.loads(
@@ -596,6 +679,17 @@ def update_application(
         ))
 
         db.commit()
+
+
+def claim_application_for_processing(application_id):
+    with get_connection() as db:
+        cursor = db.execute("""
+            UPDATE applications
+            SET status = 'processing', error = NULL
+            WHERE id = ? AND status IN ('pending', 'failed')
+        """, (application_id,))
+        db.commit()
+        return cursor.rowcount == 1
 
 
 # ============================================================

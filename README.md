@@ -24,13 +24,30 @@ La clé JWT peut être générée avec :
 py -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
+Variables facultatives pour le stockage et les notifications :
+
+```env
+DATABASE_PATH=chemin_vers_la_base_sqlite
+APP_STORAGE_DIR=chemin_vers_le_stockage_prive
+MAX_FILE_SIZE_MB=10
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=
+SMTP_PASSWORD=
+SMTP_FROM_EMAIL=talentbridge@example.com
+SMTP_USE_TLS=true
+ADMIN_NOTIFICATION_EMAIL=recruteur@example.com
+```
+
+Sans configuration SMTP, les candidatures sont bien enregistrées, mais aucun e-mail n'est envoyé. Les documents sont servis par des routes authentifiées et le stockage local n'est pas chiffré au repos : protège le dossier de stockage et la base avec les contrôles du système d'exploitation.
+
 ## Lancer l'application
 
 Dans un premier terminal PowerShell, à la racine du dépôt :
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python -m uvicorn api:app --reload
+py -m uvicorn api:app --reload
 ```
 
 Dans un second terminal :
@@ -47,7 +64,31 @@ Pour créer un compte recruteur, ouvre un troisième terminal à la racine :
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python create_admin.py
+py create_admin.py
 ```
 
 Les candidatures restent en attente jusqu'à ce qu'un recruteur lance leur analyse depuis son tableau de bord. Les résultats d'IA nécessitent une clé Gemini valide.
+
+## Tests
+
+Installe les dépendances de développement puis exécute uniquement la suite isolée (base SQLite temporaire, sans appels à Gemini) :
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+py -m pip install -r requirements-dev.txt
+py -m pytest
+```
+
+## Jeu de démonstration
+
+Dans une nouvelle session PowerShell, configure une base et un stockage dédiés au jeu synthétique. Garde ces variables dans cette session pour lancer l'API sur ces données :
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+$env:DATABASE_PATH = (Join-Path $PWD 'demo-data\recruitment.db')
+$env:APP_STORAGE_DIR = (Join-Path $PWD 'demo-data\storage')
+py .\scripts\create_demo_data.py
+py -m uvicorn api:app --reload
+```
+
+Le script crée cinq profils et candidatures fictifs, des CV, diplômes et CIN synthétiques ainsi que deux offres. Il demande un mot de passe temporaire commun aux cinq comptes candidats; les identifiants sont en `example.test`. Les fichiers et la base sont ignorés par Git. Les agents Gemini ne sont pas exécutés à la génération; un recruteur peut lancer l'analyse depuis le tableau de bord.

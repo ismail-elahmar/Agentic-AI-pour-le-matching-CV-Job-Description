@@ -282,6 +282,9 @@ main { flex: 1; }
 .file-name { overflow: hidden; color: #7d8981; font-size: 10px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .document-upload-section { margin-top: 28px; padding: 19px; border-radius: 7px; background: #f8faf7; }
 .document-upload-section > p { margin: 7px 0 16px; color: #808b84; font-size: 10px; }
+.document-downloads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.download-control { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.download-error { max-width: 220px; color: #a24943; font-size: 9px; }
 .form-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 23px; padding-top: 20px; border-top: 1px solid #eff1ed; }
 .muted-note { color: #919b94; font-size: 10px; }
 
@@ -327,6 +330,19 @@ main { flex: 1; }
 .create-job-form { display: flex; flex-direction: column; gap: 17px; }
 .create-job-form .panel-heading { margin: 0; }
 .create-job-form .field textarea { min-height: 95px; }
+.job-management { display: flex; flex-direction: column; gap: 25px; }
+.admin-jobs-heading { margin: 5px 0 0; }
+.admin-jobs-heading h2 { margin: 5px 0 0; color: var(--ink); font-family: var(--serif); font-size: 27px; font-weight: 400; }
+.admin-job-list { display: flex; flex-direction: column; gap: 10px; }
+.admin-job-row { display: grid; grid-template-columns: minmax(180px, 1fr) 150px auto; align-items: center; gap: 16px; padding: 17px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.admin-job-row h3 { margin: 4px 0; color: var(--ink); font-family: 'Manrope', sans-serif; font-size: 13px; }
+.admin-job-row p { margin: 0; color: #89938c; font-size: 10px; }
+.compact-field { margin: 0; }
+.job-edit { justify-self: end; }
+.job-edit.editing { grid-column: 1 / -1; width: 100%; }
+.job-edit-form { grid-column: 1 / -1; width: 100%; margin-top: 12px; padding-top: 15px; border-top: 1px solid var(--line); }
+.job-edit-form .form-grid { margin-bottom: 4px; }
+.job-edit-form .field textarea { min-height: 75px; }
 
 .result-content { display: flex; flex-direction: column; gap: 22px; }
 .result-score-block { display: flex; align-items: center; gap: 20px; padding: 20px; border-radius: 9px; background: #f4f8f2; }
@@ -436,6 +452,9 @@ main { flex: 1; }
   .result-score-block { align-items: flex-start; gap: 13px; padding: 14px; }
   .result-score-block h3 { font-size: 14px; }
   .admin-toolbar { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .admin-job-row { grid-template-columns: 1fr; align-items: start; }
+  .job-edit { justify-self: start; }
+  .job-edit.editing { grid-column: auto; }
   .segmented-control { width: 100%; }
   .segmented-control button { flex: 1; padding: 0 7px; font-size: 9px; }
   .footer { min-height: 82px; flex-wrap: wrap; justify-content: space-between; padding: 13px 0; }

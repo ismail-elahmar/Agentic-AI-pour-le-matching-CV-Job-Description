@@ -68,6 +68,21 @@ function App() {
       setNotice({ type: 'error', text: `Impossible de charger votre espace : ${getErrorMessage(error)}` })
     }
   }, [])
+  const refreshWorkspace = useCallback(() => loadWorkspace(token, user), [loadWorkspace, token, user])
+  const refreshCandidateApplications = useCallback(async () => {
+    if (!token) return
+    try {
+      setApplications(await request('/candidate/applications', { token }))
+    } catch (error) {
+      setNotice({ type: 'error', text: `Impossible d’actualiser les candidatures : ${getErrorMessage(error)}` })
+    }
+  }, [token])
+  const reportError = useCallback((error) => {
+    setNotice({ type: 'error', text: getErrorMessage(error) })
+  }, [])
+  const reportSuccess = useCallback((text) => {
+    setNotice({ type: 'success', text })
+  }, [])
 
   useEffect(() => {
     request('/jobs')
@@ -143,9 +158,14 @@ function App() {
     form.set('job_id', String(selectedJob.id))
     form.set('cv', event.currentTarget.elements.cv.files[0])
     try {
-      await request('/applications', { method: 'POST', body: form, token })
+      const result = await request('/applications', { method: 'POST', body: form, token })
       setSelectedJob(null)
-      setNotice({ type: 'success', text: 'Votre candidature a été envoyée et attend son traitement par un recruteur.' })
+      const emailNotice = result.email_notifications === 'queued'
+        ? 'Une confirmation candidat et une notification recruteur ont été programmées.'
+        : result.email_notifications === 'candidate_queued'
+          ? 'La confirmation candidat est programmée, mais l’adresse de notification recruteur manque.'
+          : 'Les notifications e-mail ne sont pas configurées.'
+      setNotice({ type: 'success', text: `Votre candidature a été envoyée. ${emailNotice}` })
       setPage('applications')
       await loadWorkspace(token, user)
     } catch (error) {
@@ -177,7 +197,12 @@ function App() {
         </a>
         <nav className="main-nav" aria-label="Navigation principale">
           {navItems.map((item) => (
-            <button key={item.id} className={`nav-link ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}>
+            <button key={item.id} className={`nav-link ${page === item.id ? 'active' : ''}`} onClick={() => {
+              setPage(item.id)
+              if (item.id === 'jobs') {
+                request('/jobs').then(setJobs).catch((error) => setNotice({ type: 'error', text: getErrorMessage(error) }))
+              }
+            }}>
               {item.label}
             </button>
           ))}
@@ -279,6 +304,8 @@ function App() {
         {page === 'applications' && user?.role === 'candidate' && (
           <CandidateApplications
             applications={applications}
+            token={token}
+            onRefresh={refreshCandidateApplications}
             onShowResult={showCandidateResult}
           />
         )}
@@ -287,9 +314,9 @@ function App() {
           <AdminDashboard
             token={token}
             applications={applications}
-            onRefresh={() => loadWorkspace(token, user)}
-            onError={(error) => setNotice({ type: 'error', text: getErrorMessage(error) })}
-            onSuccess={(text) => setNotice({ type: 'success', text })}
+            onRefresh={refreshWorkspace}
+            onError={reportError}
+            onSuccess={reportSuccess}
           />
         )}
       </main>
@@ -318,7 +345,7 @@ function App() {
             <span className="company-avatar">{selectedJob.title?.slice(0, 1) || 'T'}</span>
             <div><strong>{selectedJob.title}</strong><span>{selectedJob.location || 'Maroc'} · {selectedJob.employment_type || 'CDI'}</span></div>
           </div>
-          <p className="form-intro">Votre diplôme sera repris depuis votre profil. Ajoutez votre CV au format PDF pour envoyer votre candidature.</p>
+          <p className="form-intro">Vos diplômes et votre CIN seront repris depuis votre profil. Ajoutez votre CV au format PDF pour envoyer votre candidature.</p>
           {profile ? (
             <form className="form-stack" onSubmit={submitApplication}>
               <FileField label="CV (PDF)" name="cv" required accept=".pdf,application/pdf" />
@@ -329,7 +356,7 @@ function App() {
             </form>
           ) : (
             <div className="profile-needed">
-              <p>Complétez d’abord votre profil candidat et ajoutez votre diplôme.</p>
+              <p>Complétez d’abord votre profil candidat et ajoutez les diplômes requis ainsi que votre CIN.</p>
               <button className="button button-primary" onClick={() => { setSelectedJob(null); setPage('profile') }}>Compléter mon profil <span>→</span></button>
             </div>
           )}
@@ -465,10 +492,22 @@ function ProfilePage({ token, profile, user, onSaved, onError }) {
         </div>
         <div className="document-upload-section">
           <span className="eyebrow">DOCUMENTS JUSTIFICATIFS</span>
-          <p>Les documents sont conservés dans votre dossier et utilisés lors de vos candidatures.</p>
+          <p>Ajoutez les diplômes requis et une CIN. Ces documents privés sont accessibles uniquement par vous et le recruteur concerné.</p>
           <div className="form-grid">
             {diplomaFields.map(([name, label]) => (
               <FileField key={name} name={name} label={label} accept=".pdf,application/pdf" currentFile={profile?.documents?.[name]} required={!profile?.documents?.[name]} />
+            ))}
+            <FileField name="cin" label="Carte d’identité nationale (CIN)" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" currentFile={profile?.documents?.cin} required={!profile?.documents?.cin} />
+          </div>
+          <div className="document-downloads">
+            {Object.entries(profile?.documents || {}).map(([type, filename]) => (
+              <DownloadButton
+                key={type}
+                token={token}
+                path={`/candidate/documents/${type}`}
+                filename={filename}
+                label={`Télécharger ${type === 'cin' ? 'la CIN' : 'le diplôme'}`}
+              />
             ))}
           </div>
         </div>
@@ -478,7 +517,14 @@ function ProfilePage({ token, profile, user, onSaved, onError }) {
   )
 }
 
-function CandidateApplications({ applications, onShowResult }) {
+function CandidateApplications({ applications, token, onRefresh, onShowResult }) {
+  const hasOutstanding = applications.some((application) => ['pending', 'processing'].includes(application.status))
+  useEffect(() => {
+    if (!hasOutstanding) return undefined
+    const timer = window.setInterval(() => { onRefresh() }, 3000)
+    return () => window.clearInterval(timer)
+  }, [hasOutstanding, onRefresh])
+
   return (
     <section className="page-section content-page">
       <PageIntro eyebrow="ESPACE CANDIDAT" title="Mes candidatures." description="Suivez ici l’avancement de vos dossiers et consultez les résultats dès qu’ils sont disponibles." />
@@ -489,6 +535,7 @@ function CandidateApplications({ applications, onShowResult }) {
               <div className="application-icon">↗</div>
               <div className="application-main"><span className="eyebrow">CANDIDATURE #{application.id}</span><h3>{application.job_title}</h3><span className="application-date">Envoyée le {formatDate(application.created_at)}</span></div>
               <StatusBadge status={application.status} />
+                  <DownloadButton token={token} path={`/candidate/applications/${application.id}/documents/cv`} filename="CV.pdf" label="Mon CV" />
               {application.status === 'completed' && <button className="button button-outline button-small" onClick={() => onShowResult(application.id)}>Voir les résultats <span>→</span></button>}
               {application.status === 'failed' && <span className="muted-note">Contactez le recruteur pour plus d’informations.</span>}
             </article>
@@ -508,12 +555,20 @@ function AdminDashboard({ token, applications, onRefresh, onError, onSuccess }) 
   const [tab, setTab] = useState('applications')
   const [busyId, setBusyId] = useState(null)
   const [result, setResult] = useState(null)
+  const [documentsFor, setDocumentsFor] = useState(null)
+
+  const hasProcessing = applications.some((application) => application.status === 'processing')
+  useEffect(() => {
+    if (!hasProcessing) return undefined
+    const timer = window.setInterval(() => { onRefresh() }, 2500)
+    return () => window.clearInterval(timer)
+  }, [hasProcessing, onRefresh])
 
   async function processApplication(application) {
     setBusyId(application.id)
     try {
       await request(`/admin/applications/${application.id}/process`, { method: 'POST', token })
-      onSuccess(`Analyse de la candidature #${application.id} terminée.`)
+      onSuccess(`Analyse de la candidature #${application.id} démarrée. Le statut sera actualisé automatiquement.`)
       await onRefresh()
     } catch (error) {
       onError(error)
@@ -542,12 +597,12 @@ function AdminDashboard({ token, applications, onRefresh, onError, onSuccess }) 
       <div className="admin-toolbar">
         <div className="segmented-control">
           <button className={tab === 'applications' ? 'selected' : ''} onClick={() => setTab('applications')}>Candidatures <span>{applications.length}</span></button>
-          <button className={tab === 'jobs' ? 'selected' : ''} onClick={() => setTab('jobs')}>Publier une offre</button>
+          <button className={tab === 'jobs' ? 'selected' : ''} onClick={() => setTab('jobs')}>Gérer les offres</button>
         </div>
         <button className="button button-outline button-small" onClick={onRefresh}>↻ Actualiser</button>
       </div>
       {tab === 'jobs' ? (
-        <CreateJobForm token={token} onCreated={() => { setTab('applications'); onSuccess('Offre publiée avec succès.'); onRefresh() }} onError={onError} />
+        <JobManager token={token} onError={onError} onSuccess={onSuccess} />
       ) : (
         applications.length ? (
           <div className="table-wrap">
@@ -561,6 +616,7 @@ function AdminDashboard({ token, applications, onRefresh, onError, onSuccess }) 
                     <td>{formatDate(application.created_at)}</td>
                     <td><StatusBadge status={application.status} /></td>
                     <td className="table-actions">
+                      <button className="button button-outline button-small" onClick={() => setDocumentsFor(application)}>Documents</button>
                       {(application.status === 'pending' || application.status === 'failed') && (
                         <button className="button button-primary button-small" disabled={busyId === application.id} onClick={() => processApplication(application)}>
                           {busyId === application.id ? 'Analyse…' : application.status === 'failed' ? 'Relancer' : 'Lancer l’analyse'}
@@ -577,7 +633,71 @@ function AdminDashboard({ token, applications, onRefresh, onError, onSuccess }) 
         ) : <div className="empty-state panel"><span className="empty-icon">↗</span><h3>Aucune candidature pour le moment</h3><p>Les dossiers reçus apparaîtront ici.</p></div>
       )}
       {result && <Modal title={`Rapport · Candidature #${result.application_id}`} onClose={() => setResult(null)} wide><ResultDetails result={result.results} status={result.status} error={result.error} /></Modal>}
+      {documentsFor && (
+        <Modal title={`Documents · Candidature #${documentsFor.id}`} onClose={() => setDocumentsFor(null)}>
+          <div className="document-downloads">
+            <DownloadButton token={token} path={`/admin/applications/${documentsFor.id}/documents/cv`} filename="CV.pdf" label="Télécharger le CV" />
+            <ApplicationDocuments applicationId={documentsFor.id} token={token} />
+          </div>
+        </Modal>
+      )}
     </section>
+  )
+}
+
+function JobManager({ token, onError, onSuccess }) {
+  const [jobs, setJobs] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  const loadJobs = useCallback(async () => {
+    try {
+      setJobs(await request('/admin/jobs', { token }))
+    } catch (error) {
+      onError(error)
+    } finally {
+      setLoading(false)
+    }
+  }, [token, onError])
+
+  useEffect(() => {
+    let active = true
+    request('/admin/jobs', { token })
+      .then((loadedJobs) => { if (active) setJobs(loadedJobs) })
+      .catch((error) => { if (active) onError(error) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [token, onError])
+
+  async function updateStatus(job, status) {
+    try {
+      await request(`/admin/jobs/${job.id}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ status }),
+      })
+      onSuccess('Statut de l’offre mis à jour.')
+      await loadJobs()
+    } catch (error) {
+      onError(error)
+    }
+  }
+
+  return (
+    <div className="job-management">
+      <CreateJobForm token={token} onCreated={() => { onSuccess('Offre enregistrée.'); loadJobs() }} onError={onError} />
+      <div className="section-heading admin-jobs-heading"><div><span className="eyebrow">OFFRES DU RECRUTEUR</span><h2>Offres publiées et brouillons<span className="heading-period">.</span></h2></div></div>
+      {loading ? <p className="muted-note">Chargement des offres…</p> : jobs.length ? (
+        <div className="admin-job-list">
+          {jobs.map((job) => (
+            <article className="admin-job-row" key={job.id}>
+              <div><span className="eyebrow">OFFRE #{job.id}</span><h3>{job.title}</h3><p>{job.location || 'Maroc'} · {job.employment_type || 'CDI'}</p></div>
+              <label className="field compact-field"><span>Statut</span><select value={job.status} onChange={(event) => updateStatus(job, event.target.value)}><option value="draft">Brouillon</option><option value="published">Publiée</option><option value="closed">Clôturée</option></select></label>
+              <JobEditForm job={job} token={token} onError={onError} onSaved={() => { onSuccess('Offre modifiée.'); loadJobs() }} />
+            </article>
+          ))}
+        </div>
+      ) : <div className="empty-state panel"><h3>Aucune offre enregistrée</h3><p>Créez une offre puis choisissez de la publier ou de la conserver en brouillon.</p></div>}
+    </div>
   )
 }
 
@@ -596,6 +716,9 @@ function CreateJobForm({ token, onCreated, onError }) {
       required_skills: splitList(form.get('required_skills') || ''),
       preferred_skills: splitList(form.get('preferred_skills') || ''),
       languages: splitList(form.get('languages') || ''),
+      location: form.get('location') || null,
+      employment_type: form.get('employment_type') || null,
+      status: form.get('status'),
     }
     setBusy(true)
     try {
@@ -610,18 +733,75 @@ function CreateJobForm({ token, onCreated, onError }) {
   }
   return (
     <form className="panel create-job-form form-stack" onSubmit={submit}>
-      <div className="panel-heading"><div><span className="eyebrow">NOUVELLE OPPORTUNITÉ</span><h2>Créer une offre publiée</h2></div></div>
+      <div className="panel-heading"><div><span className="eyebrow">NOUVELLE OPPORTUNITÉ</span><h2>Créer une offre</h2></div></div>
       <div className="form-grid">
         <TextField label="Intitulé du poste" name="title" required minLength="2" placeholder="Ex. Data Analyst" />
         <TextField label="Diplôme demandé" name="required_degree" placeholder="Ex. Licence en informatique" />
         <TextField label="Expérience minimum (années)" name="min_experience_years" type="number" min="0" step="0.5" defaultValue="0" />
         <TextField label="Langues (séparées par des virgules)" name="languages" placeholder="Français, Anglais" />
+        <TextField label="Ville" name="location" placeholder="Ex. Casablanca" />
+        <TextField label="Type de contrat" name="employment_type" placeholder="Ex. CDI" />
+        <label className="field"><span>Publication</span><select name="status" defaultValue="draft"><option value="draft">Brouillon</option><option value="published">Publier maintenant</option></select></label>
       </div>
       <label className="field"><span>Description du poste</span><textarea name="description" rows="4" placeholder="Décrivez les missions et le contexte du poste…" /></label>
       <label className="field"><span>Compétences obligatoires <small>séparées par des virgules</small></span><input name="required_skills" placeholder="Python, SQL, Analyse de données" /></label>
       <label className="field"><span>Compétences souhaitées <small>séparées par des virgules</small></span><input name="preferred_skills" placeholder="Power BI, Docker" /></label>
-      <div className="form-actions"><span className="muted-note">L’offre sera publiée immédiatement.</span><button className="button button-primary" disabled={busy}>{busy ? 'Publication…' : 'Publier l’offre'} <span>→</span></button></div>
+      <div className="form-actions"><span className="muted-note">Une offre en brouillon n’est pas visible des candidats.</span><button className="button button-primary" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer l’offre'} <span>→</span></button></div>
     </form>
+  )
+}
+
+function JobEditForm({ job, token, onError, onSaved }) {
+  const [editing, setEditing] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const splitList = (value) => value.split(',').map((item) => item.trim()).filter(Boolean)
+    const payload = {
+      title: form.get('title'),
+      description: form.get('description'),
+      required_degree: form.get('required_degree') || null,
+      min_experience_years: Number(form.get('min_experience_years') || 0),
+      required_skills: splitList(form.get('required_skills') || ''),
+      preferred_skills: splitList(form.get('preferred_skills') || ''),
+      languages: splitList(form.get('languages') || ''),
+      location: form.get('location') || null,
+      employment_type: form.get('employment_type') || null,
+    }
+    setBusy(true)
+    try {
+      await request(`/admin/jobs/${job.id}`, { method: 'PATCH', token, body: JSON.stringify(payload) })
+      setEditing(false)
+      onSaved()
+    } catch (error) {
+      onError(error)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={`job-edit ${editing ? 'editing' : ''}`}>
+      <button className="button button-outline button-small" type="button" onClick={() => setEditing(!editing)}>{editing ? 'Annuler' : 'Modifier'}</button>
+      {editing && (
+        <form className="job-edit-form form-stack" onSubmit={submit}>
+          <div className="form-grid">
+            <TextField label="Intitulé" name="title" defaultValue={job.title} required />
+            <TextField label="Diplôme demandé" name="required_degree" defaultValue={job.required_degree || ''} />
+            <TextField label="Expérience minimum" name="min_experience_years" type="number" min="0" step="0.5" defaultValue={job.min_experience_years || 0} />
+            <TextField label="Ville" name="location" defaultValue={job.location || ''} />
+            <TextField label="Type de contrat" name="employment_type" defaultValue={job.employment_type || ''} />
+            <TextField label="Langues" name="languages" defaultValue={(job.languages || []).join(', ')} />
+          </div>
+          <label className="field"><span>Description</span><textarea name="description" rows="4" defaultValue={job.description || ''} /></label>
+          <label className="field"><span>Compétences obligatoires</span><input name="required_skills" defaultValue={(job.required_skills || []).join(', ')} /></label>
+          <label className="field"><span>Compétences souhaitées</span><input name="preferred_skills" defaultValue={(job.preferred_skills || []).join(', ')} /></label>
+          <button className="button button-primary button-small" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer les modifications'}</button>
+        </form>
+      )}
+    </div>
   )
 }
 
@@ -658,6 +838,7 @@ function ResultDetails({ result, status, error }) {
         <div className="result-list needs-work"><span className="eyebrow">POINTS À VÉRIFIER</span><ul>{(report.improvement_points || matching.missing_skills || []).map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul></div>
       </div>
       {verification.inconsistencies?.length > 0 && <div className="result-warning"><strong>Vérification documentaire requise</strong><ul>{verification.inconsistencies.map((item, index) => <li key={index}>{typeof item === 'string' ? item : JSON.stringify(item)}</li>)}</ul></div>}
+      {report.document_verification && <p className="muted-note">Vérification documentaire : {report.document_verification.status === 'reviewed' ? 'documents examinés' : 'vérification détaillée réservée au recruteur'}.</p>}
       <p className="disclaimer">{report.disclaimer || 'Cette analyse constitue une aide à la décision et ne remplace pas l’évaluation humaine.'}</p>
     </div>
   )
@@ -681,12 +862,77 @@ function TextField({ label, name, type = 'text', ...props }) {
 }
 
 function FileField({ label, name, required = false, accept, currentFile }) {
+  const fileHint = accept?.includes('image') ? 'PDF ou image' : 'PDF uniquement'
   return (
     <label className="field file-field">
       <span>{label}{required && <b> *</b>}</span>
-      <span className="file-control"><input name={name} type="file" accept={accept} required={required && !currentFile} /><span className="file-name">{currentFile || 'PDF uniquement'}</span></span>
+      <span className="file-control"><input name={name} type="file" accept={accept} required={required && !currentFile} /><span className="file-name">{currentFile || fileHint}</span></span>
     </label>
   )
+}
+
+function DownloadButton({ token, path, filename, label }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function download() {
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(`${API_URL}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}))
+        throw new Error(body.detail || `Erreur HTTP ${response.status}`)
+      }
+      const url = window.URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.URL.revokeObjectURL(url)
+    } catch (downloadError) {
+      setError(getErrorMessage(downloadError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <span className="download-control">
+      <button className="button button-outline button-small" type="button" disabled={busy} onClick={download}>{busy ? 'Téléchargement…' : label}</button>
+      {error && <span className="download-error" role="alert">{error}</span>}
+    </span>
+  )
+}
+
+function ApplicationDocuments({ applicationId, token }) {
+  const [documents, setDocuments] = useState([])
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    request(`/admin/applications/${applicationId}/documents`, { token })
+      .then((response) => setDocuments(response.documents))
+      .catch((requestError) => setError(getErrorMessage(requestError)))
+      .finally(() => setLoading(false))
+  }, [applicationId, token])
+
+  if (error) return <p className="notice notice-error">{error}</p>
+  if (loading) return <p className="muted-note">Chargement des documents…</p>
+  if (!documents.length) return <p className="muted-note">Aucun document disponible.</p>
+  return documents.map((document) => (
+    <DownloadButton
+      key={document.type}
+      token={token}
+      path={`/admin/applications/${applicationId}/documents/${document.type}`}
+      filename={document.filename}
+      label={`Télécharger ${document.label}`}
+    />
+  ))
 }
 
 function Modal({ title, onClose, children, wide = false }) {

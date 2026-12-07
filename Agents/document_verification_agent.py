@@ -17,17 +17,18 @@ class DocumentVerificationAgent:
         # Même modèle pour les tentatives de récupération
         self.llm_fallback = get_llm()
 
-    def verify(self, cv_json_path, documents_json_path):
+    def verify(self, cv_data, documents_data):
 
         # ==========================================
         # 1. CHARGEMENT DES DONNEES
         # ==========================================
 
-        with open(cv_json_path, "r", encoding="utf-8") as f:
-            cv_data = json.load(f)
-
-        with open(documents_json_path, "r", encoding="utf-8") as f:
-            documents_data = json.load(f)
+        if isinstance(cv_data, (str, Path)):
+            with open(cv_data, "r", encoding="utf-8") as file:
+                cv_data = json.load(file)
+        if isinstance(documents_data, (str, Path)):
+            with open(documents_data, "r", encoding="utf-8") as file:
+                documents_data = json.load(file)
 
         compact_documents = self.prepare_documents(documents_data)
 
@@ -135,15 +136,6 @@ Retourne uniquement un JSON valide selon cette structure :
                 # IMPORTANT : convertir la réponse Gemini en texte
                 raw_output = normalize_llm_content(response.content)
 
-                print(
-                    f"\n===== REPONSE BRUTE VERIFICATION "
-                    f"(tentative {attempt}/3) ====="
-                )
-                print(raw_output)
-
-                print("\nMétadonnées du modèle :")
-                print(response.response_metadata)
-
                 if not raw_output:
                     raise ValueError("Réponse vide du LLM.")
 
@@ -165,9 +157,7 @@ Retourne uniquement un JSON valide selon cette structure :
                 data = None
                 result = None
 
-                print(
-                    f"\nTentative {attempt}/3 échouée : {error}"
-                )
+                last_error = error
 
         if result is None:
 
@@ -204,34 +194,6 @@ Retourne uniquement un JSON valide selon cette structure :
             item.status == "NEEDS_REVIEW"
             for item in result.results
         )
-
-        # ==========================================
-        # 6. SAUVEGARDE
-        # ==========================================
-
-        output_path = Path("outputs/verification_result.json")
-
-        output_path.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
-
-        with open(output_path, "w", encoding="utf-8") as f:
-
-            json.dump(
-                result.model_dump(),
-                f,
-                ensure_ascii=False,
-                indent=4
-            )
-
-        print("\n========== VERIFICATION TERMINEE ==========")
-        print("Nombre de documents :", result.total_documents)
-        print("Correspondances :", result.matched)
-        print("Informations absentes :", result.not_found)
-        print("Contradictions :", result.mismatched)
-        print("À vérifier :", result.needs_review)
-        print("Fichier sauvegardé :", output_path)
 
         return result
 

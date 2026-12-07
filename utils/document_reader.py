@@ -32,8 +32,6 @@ def read_document(file_path: str) -> str:
 
             for number, page in enumerate(pdf, start=1):
 
-                print(f"OCR : page {number}/{len(pdf)}")
-
                 # Convertir la page en image haute résolution
                 pix = page.get_pixmap(
                     matrix=pymupdf.Matrix(3, 3),
@@ -51,10 +49,6 @@ def read_document(file_path: str) -> str:
                     config="--psm 3"
                 )
             
-                print(f"\nTexte reconnu page {number}:")
-                print(text)
-
-                print("Nombre de caractères :", len(text))
                 extracted_pages.append(
                     f"[Page {number}]\n{text}"
                 )

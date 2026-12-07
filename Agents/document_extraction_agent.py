@@ -89,59 +89,30 @@ Retourne uniquement le JSON valide.
         # Normalisation Gemini / Ollama
         raw_output = normalize_llm_content(response.content)
 
-        print("\n===== REPONSE BRUTE GEMINI =====")
-        print(raw_output)
-
         if not raw_output:
             raise ValueError(
                 f"Le LLM a retourné une réponse vide pour {document_name}"
             )
 
-        try:
+        cleaned_output = raw_output.strip()
+        cleaned_output = re.sub(
+            r"^```(?:json)?\s*|\s*```$",
+            "",
+            cleaned_output,
+            flags=re.IGNORECASE
+        ).strip()
 
-            # Nettoyage des blocs Markdown
-            cleaned_output = raw_output.strip()
+        if not cleaned_output.startswith("{"):
+            start = cleaned_output.find("{")
+            end = cleaned_output.rfind("}")
+            if start != -1 and end > start:
+                cleaned_output = cleaned_output[start:end + 1]
 
-            cleaned_output = re.sub(
-                r"^```(?:json)?\s*|\s*```$",
-                "",
-                cleaned_output,
-                flags=re.IGNORECASE
-            ).strip()
+        data = json.loads(cleaned_output)
+        result = DocumentsExtraction.model_validate(data)
+        if not result.documents:
+            raise ValueError("Aucun document n'a été extrait par le modèle.")
 
-            # Extraction JSON si le modèle ajoute du texte autour
-            if not cleaned_output.startswith("{"):
-                start = cleaned_output.find("{")
-                end = cleaned_output.rfind("}")
-
-                if start != -1 and end > start:
-                    cleaned_output = cleaned_output[start:end + 1]
-
-            # Conversion JSON vers dictionnaire
-            data = json.loads(cleaned_output)
-
-            # Validation Pydantic
-            result = DocumentsExtraction.model_validate(data)
-
-            if not result.documents:
-                raise ValueError(
-                    "Aucun document n'a été extrait par le modèle."
-                )
-
-            # Le nom du fichier Python est la référence
-            for document in result.documents:
-                document.document_name = document_name
-
-            print("\nExtraction structurée réussie.")
-
-            return result
-
-        except Exception as error:
-
-            print("\nErreur pendant la validation JSON :")
-            print(error)
-
-            print("\nRéponse reçue :")
-            print(raw_output)
-
-            raise
+        for document in result.documents:
+            document.document_name = document_name
+        return result

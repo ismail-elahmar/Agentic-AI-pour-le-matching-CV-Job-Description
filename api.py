@@ -1,19 +1,25 @@
 
-import os
 import json
+import logging
+import mimetypes
+import os
 import secrets
 from pathlib import Path
+from typing import Literal
 
 from dotenv import load_dotenv
 
 from fastapi import (
     FastAPI,
+    BackgroundTasks,
     UploadFile,
     File,
     Form,
     HTTPException,
-    Depends
+    Depends,
+    status,
 )
+from fastapi.responses import FileResponse
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -30,9 +36,12 @@ from database import (
     get_candidate_application,
     get_candidate_application_results,
     get_all_applications,
+    get_admin_jobs,
     get_application,
+    claim_application_for_processing,
     update_application,
     create_job,
+    update_job,
     update_user_profile,
     update_user_password,
     get_candidate_profile,
@@ -54,6 +63,7 @@ from auth.dependencies import (
 )
 
 from services.agent_pipeline import run_all_agents
+from utils.email_service import send_email, smtp_is_configured
 
 
 # ============================================================
@@ -61,10 +71,11 @@ from services.agent_pipeline import run_all_agents
 # ============================================================
 
 load_dotenv()
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent
 
-STORAGE_DIR = BASE_DIR / "storage"
+STORAGE_DIR = Path(os.getenv("APP_STORAGE_DIR", BASE_DIR / "storage")).resolve()
 CV_DIR = STORAGE_DIR / "cvs"
 DOCUMENT_DIR = STORAGE_DIR / "documents"
 
@@ -145,6 +156,22 @@ class JobCreate(BaseModel):
     min_experience_years: float = Field(default=0, ge=0)
     required_degree: str | None = None
     languages: list[str] = Field(default_factory=list)
+    location: str | None = None
+    employment_type: str = "CDI"
+    status: Literal["draft", "published"] = "draft"
+
+
+class JobUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2)
+    description: str | None = None
+    required_skills: list[str] | None = None
+    preferred_skills: list[str] | None = None
+    min_experience_years: float | None = Field(default=None, ge=0)
+    required_degree: str | None = None
+    languages: list[str] | None = None
+    location: str | None = None
+    employment_type: str | None = None
+    status: Literal["draft", "published", "closed"] | None = None
 
 
 # ============================================================
@@ -250,7 +277,7 @@ async def store_upload(upload: UploadFile, directory: Path):
             detail=f"Format de fichier non autorisé : {extension}"
         )
 
-    content = await upload.read()
+    content = await upload.read(MAX_FILE_SIZE + 1)
 
     if not content:
         raise HTTPException(
@@ -264,12 +291,59 @@ async def store_upload(upload: UploadFile, directory: Path):
             detail="Fichier trop volumineux."
         )
 
+    signatures = {
+        ".pdf": lambda data: data.startswith(b"%PDF-"),
+        ".png": lambda data: data.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".jpg": lambda data: data.startswith(b"\xff\xd8\xff"),
+        ".jpeg": lambda data: data.startswith(b"\xff\xd8\xff"),
+        ".tiff": lambda data: data.startswith((b"II*\x00", b"MM\x00*")),
+        ".docx": lambda data: data.startswith(b"PK\x03\x04"),
+        ".txt": lambda data: _is_utf8_text(data),
+    }
+    if not signatures[extension](content):
+        raise HTTPException(
+            status_code=400,
+            detail="Le contenu du fichier ne correspond pas à son extension."
+        )
+
     filename = f"{secrets.token_hex(16)}{extension}"
     destination = directory / filename
 
     destination.write_bytes(content)
 
     return destination
+
+
+def _is_utf8_text(content: bytes) -> bool:
+    try:
+        content.decode("utf-8")
+        return True
+    except UnicodeDecodeError:
+        return False
+
+
+def _private_file_response(path: str | Path, document_type: str) -> FileResponse:
+    try:
+        resolved = Path(path).resolve(strict=True)
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Document introuvable.") from error
+    try:
+        resolved.relative_to(STORAGE_DIR)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail="Document introuvable.") from error
+    if not resolved.is_file():
+        raise HTTPException(status_code=404, detail="Document introuvable.")
+
+    media_type = mimetypes.guess_type(resolved.name)[0] or "application/octet-stream"
+    return FileResponse(
+        resolved,
+        media_type=media_type,
+        filename=f"{document_type}{resolved.suffix.lower()}",
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # ============================================================
@@ -306,6 +380,7 @@ async def save_candidate_profile_route(
     diploma_bac2: UploadFile | None = File(None),
     diploma_licence: UploadFile | None = File(None),
     diploma_master: UploadFile | None = File(None),
+    cin: UploadFile | None = File(None),
     user=Depends(require_candidate)
 ):
     if education_level not in REQUIRED_DIPLOMAS:
@@ -317,26 +392,32 @@ async def save_candidate_profile_route(
     uploads = {
         "diploma_bac2": diploma_bac2,
         "diploma_licence": diploma_licence,
-        "diploma_master": diploma_master
+        "diploma_master": diploma_master,
+        "cin": cin,
     }
+    required_documents = [*REQUIRED_DIPLOMAS[education_level], "cin"]
     old_documents = get_candidate_document_paths(user["id"])
     try:
-        for doc_type in REQUIRED_DIPLOMAS[education_level]:
+        for doc_type in required_documents:
             upload = uploads[doc_type]
             if upload and upload.filename:
-                if Path(upload.filename).suffix.lower() != ".pdf":
+                extension = Path(upload.filename).suffix.lower()
+                if doc_type.startswith("diploma") and extension != ".pdf":
                     raise HTTPException(status_code=400, detail="Les diplômes doivent être au format PDF.")
+                if doc_type == "cin" and extension not in {".pdf", ".png", ".jpg", ".jpeg"}:
+                    raise HTTPException(status_code=400, detail="La CIN doit être au format PDF, PNG ou JPG.")
                 new_path = await store_upload(upload, DOCUMENT_DIR)
                 saved_paths.append(new_path)
-                # L'ancien fichier est conservé : une candidature antérieure peut encore le référencer.
                 upsert_candidate_document(user["id"], doc_type, new_path, upload.filename)
             elif doc_type not in old_documents:
                 labels = {
                     "diploma_bac2": "Diplôme Bac+2",
                     "diploma_licence": "Diplôme Licence",
-                    "diploma_master": "Diplôme Master Bac+5"
+                    "diploma_master": "Diplôme Master Bac+5",
+                    "cin": "CIN",
                 }
-                raise HTTPException(status_code=400, detail=f"Veuillez importer : {labels[doc_type]}.")
+                if doc_type in required_documents:
+                    raise HTTPException(status_code=400, detail=f"Veuillez importer : {labels[doc_type]}.")
 
         data = {
             "first_name": first_name.strip(), "last_name": last_name.strip(),
@@ -349,7 +430,11 @@ async def save_candidate_profile_route(
         save_candidate_profile(user["id"], data)
         full_name = f"{first_name.strip()} {last_name.strip()}".strip()
         updated_user = update_user_profile(user["id"], full_name, user["email"])
-        return {"message": "Profil candidat enregistré.", "profile": get_candidate_profile(user["id"]), "user": updated_user}
+        return {
+            "message": "Profil candidat enregistré.",
+            "profile": get_candidate_profile(user["id"]),
+            "user": updated_user,
+        }
     except Exception:
         for path in saved_paths:
             # Ne supprimer que les fichiers non référencés dans la base.
@@ -359,12 +444,26 @@ async def save_candidate_profile_route(
         raise
 
 
+@app.get("/api/candidate/documents/{document_type}")
+def download_candidate_document(
+    document_type: str,
+    user=Depends(require_candidate),
+):
+    if document_type not in {"diploma_bac2", "diploma_licence", "diploma_master", "cin"}:
+        raise HTTPException(status_code=404, detail="Document introuvable.")
+    path = get_candidate_document_paths(user["id"]).get(document_type)
+    if not path:
+        raise HTTPException(status_code=404, detail="Document introuvable.")
+    return _private_file_response(path, document_type)
+
+
 # ============================================================
 # CANDIDATE - SUBMIT APPLICATION
 # ============================================================
 
 @app.post("/api/applications", status_code=201)
 async def submit_application(
+    background_tasks: BackgroundTasks,
     job_id: int = Form(...),
     cv: UploadFile = File(...),
     user=Depends(require_candidate)
@@ -384,11 +483,14 @@ async def submit_application(
     profile = get_candidate_profile(user["id"])
     if not profile:
         raise HTTPException(status_code=400, detail="Veuillez compléter votre profil candidat avant de postuler.")
-    required_docs = REQUIRED_DIPLOMAS.get(profile.get("education_level"), [])
+    required_docs = [*REQUIRED_DIPLOMAS.get(profile.get("education_level"), []), "cin"]
     profile_documents = get_candidate_document_paths(user["id"])
     missing = [doc for doc in required_docs if doc not in profile_documents]
     if missing:
-        raise HTTPException(status_code=400, detail="Votre profil ne contient pas tous les diplômes obligatoires.")
+        raise HTTPException(
+            status_code=400,
+            detail="Votre profil ne contient pas tous les documents requis (diplômes et CIN).",
+        )
 
     try:
 
@@ -406,6 +508,8 @@ async def submit_application(
         requirements = json.loads(
             job["requirements"]
         )
+        requirements["job_title"] = job["title"]
+        requirements["job_description"] = job.get("description") or ""
 
         application_id = create_application(
             candidate_name=user["full_name"],
@@ -417,10 +521,18 @@ async def submit_application(
             user_id=user["id"]
         )
 
+        email_status = queue_application_emails(
+            background_tasks,
+            application_id,
+            user["full_name"],
+            user["email"],
+            job["title"],
+        )
         return {
             "message": "Candidature enregistrée avec succès.",
             "application_id": application_id,
-            "status": "pending"
+            "status": "pending",
+            "email_notifications": email_status,
         }
 
     except Exception:
@@ -430,6 +542,57 @@ async def submit_application(
         # Ne jamais supprimer les diplômes du profil : ils sont partagés
         # entre plusieurs candidatures. Seul le CV de cette candidature est temporaire.
         raise
+
+
+def queue_application_emails(
+    background_tasks: BackgroundTasks,
+    application_id: int,
+    candidate_name: str,
+    candidate_email: str,
+    job_title: str,
+) -> str:
+    if not smtp_is_configured():
+        logger.warning(
+            "SMTP non configuré : notifications non envoyées pour la candidature %s",
+            application_id,
+        )
+        return "not_configured"
+
+    candidate_body = (
+        f"Bonjour {candidate_name},\n\n"
+        f"Votre candidature au poste « {job_title} » a bien été enregistrée. "
+        "Elle est en attente d'examen par le recruteur.\n"
+        f"Référence : {application_id}.\n"
+    )
+    background_tasks.add_task(
+        send_email,
+        candidate_email,
+        f"Candidature reçue — {job_title}",
+        candidate_body,
+    )
+
+    admin_email = os.getenv("ADMIN_NOTIFICATION_EMAIL")
+    if not admin_email:
+        logger.warning(
+            "ADMIN_NOTIFICATION_EMAIL non configuré pour la candidature %s",
+            application_id,
+        )
+        return "candidate_queued"
+
+    admin_body = (
+        f"Une nouvelle candidature a été reçue.\n\n"
+        f"Candidat : {candidate_name}\n"
+        f"Poste : {job_title}\n"
+        f"Référence : {application_id}\n"
+        "Le dossier attend le lancement manuel du traitement IA."
+    )
+    background_tasks.add_task(
+        send_email,
+        admin_email,
+        f"Nouvelle candidature — {job_title}",
+        admin_body,
+    )
+    return "queued"
 
 
 # ============================================================
@@ -463,9 +626,77 @@ def candidate_application(
     return application
 
 
+@app.get("/api/candidate/applications/{application_id}/documents/{document_type}")
+def download_candidate_application_document(
+    application_id: int,
+    document_type: str,
+    user=Depends(require_candidate),
+):
+    application = get_application(application_id)
+    if not application or application.get("user_id") != user["id"]:
+        raise HTTPException(status_code=404, detail="Candidature introuvable.")
+
+    if document_type == "cv":
+        path = application["cv_path"]
+    else:
+        if document_type not in {"diploma_bac2", "diploma_licence", "diploma_master", "cin"}:
+            raise HTTPException(status_code=404, detail="Document introuvable.")
+        stored_paths = get_candidate_document_paths(user["id"])
+        path = stored_paths.get(document_type)
+        submitted_paths = set(json.loads(application["documents_paths"] or "[]"))
+        if not path or path not in submitted_paths:
+            raise HTTPException(status_code=404, detail="Document introuvable.")
+    return _private_file_response(path, document_type)
+
+
 # ============================================================
 # CANDIDATE - APPLICATION RESULTS
 # ============================================================
+
+def candidate_safe_results(results: dict | None) -> dict | None:
+    if not isinstance(results, dict):
+        return None
+
+    matching = results.get("matching_result") or {}
+    report = results.get("final_report") or {}
+    verification = results.get("verification_result") or {}
+    criteria = matching.get("criteria_scores") or report.get("criteria_scores") or {}
+    document_status = verification.get("verification_status")
+
+    return {
+        "matching_result": {
+            "global_score": matching.get("global_score", report.get("global_score")),
+            "criteria_scores": {
+                key: criteria.get(key)
+                for key in (
+                    "required_skills",
+                    "experience",
+                    "degree",
+                    "preferred_skills",
+                    "languages",
+                    "documents",
+                )
+                if key in criteria
+            },
+            "matched_skills": matching.get("matched_skills", []),
+            "missing_skills": matching.get("missing_skills", []),
+            "matched_preferred_skills": matching.get("matched_preferred_skills", []),
+            "missing_preferred_skills": matching.get("missing_preferred_skills", []),
+        },
+        "final_report": {
+            "global_score": report.get("global_score", matching.get("global_score")),
+            "assessment": report.get("assessment"),
+            "strengths": matching.get("matched_skills", []),
+            "improvement_points": matching.get("missing_skills", []),
+            "document_verification": {
+                "status": "reviewed" if document_status == "verified" else "to_review",
+            },
+            "disclaimer": (
+                "Ce résultat est une aide à la préparation de votre candidature. "
+                "La vérification détaillée du dossier reste réservée au recruteur."
+            ),
+        },
+    }
 
 @app.get("/api/candidate/applications/{application_id}/results")
 def candidate_application_results(
@@ -490,6 +721,8 @@ def candidate_application_results(
             detail="Le traitement de cette candidature n'est pas terminé."
         )
 
+    application["results"] = candidate_safe_results(application.get("results"))
+    application.pop("error", None)
     return application
 
 
@@ -544,19 +777,68 @@ def admin_create_job(
         "preferred_skills": data.preferred_skills,
         "min_experience_years": data.min_experience_years,
         "required_degree": data.required_degree,
-        "languages": data.languages
+        "languages": data.languages,
+        "location": data.location,
+        "employment_type": data.employment_type,
     }
 
     job_id = create_job(
         data.title,
         data.description,
-        requirements
+        requirements,
+        data.status,
     )
 
     return {
-        "message": "Offre créée avec succès.",
-        "job_id": job_id
+        "message": "Offre enregistrée.",
+        "job_id": job_id,
+        "status": data.status,
     }
+
+
+@app.get("/api/admin/jobs")
+def admin_jobs(user=Depends(require_admin)):
+    return get_admin_jobs()
+
+
+@app.patch("/api/admin/jobs/{job_id}")
+def admin_update_job(
+    job_id: int,
+    data: JobUpdate,
+    user=Depends(require_admin),
+):
+    job = get_job(job_id, published_only=False)
+    if not job:
+        raise HTTPException(status_code=404, detail="Offre introuvable.")
+
+    requirements = json.loads(job["requirements"] or "{}")
+    changes = data.model_dump(exclude_unset=True)
+    title = changes.get("title") or job["title"]
+    description = (
+        changes["description"]
+        if changes.get("description") is not None
+        else job.get("description") or ""
+    )
+    new_status = changes.get("status") or job["status"]
+    for field in (
+        "required_degree",
+        "min_experience_years",
+        "required_skills",
+        "preferred_skills",
+        "languages",
+        "location",
+        "employment_type",
+    ):
+        if field in changes and changes[field] is not None:
+            requirements[field] = changes[field]
+    for field in ("required_degree", "location", "employment_type"):
+        if field in changes:
+            requirements[field] = changes[field]
+    requirements["job_title"] = title
+
+    if not update_job(job_id, title, description, requirements, new_status):
+        raise HTTPException(status_code=404, detail="Offre introuvable.")
+    return {"message": "Offre mise à jour.", "job_id": job_id, "status": new_status}
 
 
 # ============================================================
@@ -574,9 +856,28 @@ def admin_applications(
 # ADMIN - PROCESS APPLICATION
 # ============================================================
 
-@app.post("/api/admin/applications/{application_id}/process")
+def process_application_in_background(application_data):
+    application_id = application_data["id"]
+    try:
+        results = run_all_agents(application_data)
+        update_application(application_id, "completed", results=results)
+        logger.info("Analysis completed for application %s", application_id)
+    except Exception as error:
+        logger.exception("Analysis failed for application %s", application_id)
+        update_application(
+            application_id,
+            "failed",
+            error=f"{type(error).__name__}: {error}",
+        )
+
+
+@app.post(
+    "/api/admin/applications/{application_id}/process",
+    status_code=status.HTTP_202_ACCEPTED,
+)
 def process_application(
     application_id: int,
+    background_tasks: BackgroundTasks,
     user=Depends(require_admin)
 ):
 
@@ -588,12 +889,6 @@ def process_application(
             detail="Candidature introuvable."
         )
 
-    if application["status"] == "processing":
-        raise HTTPException(
-            status_code=409,
-            detail="Traitement déjà en cours."
-        )
-
     if application["status"] == "completed":
         raise HTTPException(
             status_code=409,
@@ -603,6 +898,7 @@ def process_application(
     application_data = {
         "id": application["id"],
         "candidate_name": application["candidate_name"],
+        "job_title": application["job_title"],
         "cv_path": application["cv_path"],
         "documents_paths": json.loads(
             application["documents_paths"]
@@ -612,42 +908,18 @@ def process_application(
         )
     }
 
-    update_application(
-        application_id,
-        "processing"
-    )
-
-    try:
-
-        # Les cinq agents existants sont exécutés ici.
-        results = run_all_agents(application_data)
-
-        update_application(
-            application_id,
-            "completed",
-            results=results
-        )
-
-        return {
-            "message": "Les cinq agents ont terminé le traitement.",
-            "application_id": application_id,
-            "global_score": results["matching_result"]["global_score"],
-            "matching_result": results["matching_result"],
-            "final_report": results["final_report"]
-        }
-
-    except Exception as error:
-
-        update_application(
-            application_id,
-            "failed",
-            error=str(error)
-        )
-
+    if not claim_application_for_processing(application_id):
         raise HTTPException(
-            status_code=500,
-            detail=f"Erreur du pipeline : {str(error)}"
+            status_code=409,
+            detail="Cette candidature est déjà en cours ou n'est pas relançable."
         )
+
+    background_tasks.add_task(process_application_in_background, application_data)
+    return {
+        "message": "Le traitement a été lancé.",
+        "application_id": application_id,
+        "status": "processing",
+    }
 
 
 # ============================================================
@@ -678,3 +950,59 @@ def application_results(
             else None
         )
     }
+
+
+@app.get("/api/admin/applications/{application_id}/documents/{document_type}")
+def download_admin_application_document(
+    application_id: int,
+    document_type: str,
+    user=Depends(require_admin),
+):
+    application = get_application(application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Candidature introuvable.")
+
+    if document_type == "cv":
+        path = application["cv_path"]
+    else:
+        if document_type not in {"diploma_bac2", "diploma_licence", "diploma_master", "cin"}:
+            raise HTTPException(status_code=404, detail="Document introuvable.")
+        stored_paths = get_candidate_document_paths(application["user_id"])
+        path = stored_paths.get(document_type)
+        submitted_paths = set(json.loads(application["documents_paths"] or "[]"))
+        if not path or path not in submitted_paths:
+            raise HTTPException(status_code=404, detail="Document introuvable.")
+
+    return _private_file_response(path, document_type)
+
+
+@app.get("/api/admin/applications/{application_id}/documents")
+def list_admin_application_documents(
+    application_id: int,
+    user=Depends(require_admin),
+):
+    application = get_application(application_id)
+    if not application:
+        raise HTTPException(status_code=404, detail="Candidature introuvable.")
+
+    documents = [{
+        "type": "cv",
+        "filename": Path(application["cv_path"]).name,
+        "label": "le CV",
+    }]
+    submitted_paths = set(json.loads(application["documents_paths"] or "[]"))
+    stored_paths = get_candidate_document_paths(application["user_id"])
+    labels = {
+        "diploma_bac2": "le diplôme Bac+2",
+        "diploma_licence": "le diplôme Licence",
+        "diploma_master": "le diplôme Master",
+        "cin": "la CIN",
+    }
+    for document_type, path in stored_paths.items():
+        if document_type in labels and path in submitted_paths:
+            documents.append({
+                "type": document_type,
+                "filename": Path(path).name,
+                "label": labels[document_type],
+            })
+    return {"documents": documents}
