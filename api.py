@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse
 
 from fastapi.middleware.cors import CORSMiddleware
 
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, ValidationError
 
 from database import (
     init_db,
@@ -141,6 +141,13 @@ class LoginRequest(BaseModel):
 class ProfileUpdateRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     email: EmailStr
+
+
+class EducationRecord(BaseModel):
+    level: Literal["Bac+2", "Bac+3", "Bac+5"]
+    institution: str = Field(min_length=1, max_length=200)
+    diploma: str = Field(min_length=1, max_length=200)
+    graduation_year: int = Field(ge=1950, le=2100)
 
 
 class PasswordUpdateRequest(BaseModel):
@@ -356,6 +363,12 @@ REQUIRED_DIPLOMAS = {
     "Bac+5": ["diploma_bac2", "diploma_licence", "diploma_master"]
 }
 
+REQUIRED_EDUCATION_LEVELS = {
+    "Bac+2": ["Bac+2"],
+    "Bac+3": ["Bac+2", "Bac+3"],
+    "Bac+5": ["Bac+2", "Bac+3", "Bac+5"],
+}
+
 
 @app.get("/api/candidate/profile")
 def candidate_profile(user=Depends(require_candidate)):
@@ -374,9 +387,7 @@ async def save_candidate_profile_route(
     address: str = Form(""),
     nationality: str = Form(...),
     education_level: str = Form(...),
-    institution: str = Form(...),
-    specialty: str = Form(...),
-    graduation_year: int = Form(...),
+    education_details: str = Form(...),
     diploma_bac2: UploadFile | None = File(None),
     diploma_licence: UploadFile | None = File(None),
     diploma_master: UploadFile | None = File(None),
@@ -387,6 +398,26 @@ async def save_candidate_profile_route(
         raise HTTPException(status_code=400, detail="Niveau d'études invalide.")
     if not first_name.strip() or not last_name.strip() or not phone.strip():
         raise HTTPException(status_code=400, detail="Veuillez remplir les champs obligatoires.")
+    try:
+        raw_education_details = json.loads(education_details)
+    except json.JSONDecodeError as error:
+        raise HTTPException(status_code=422, detail="Les informations des formations sont invalides.") from error
+    if not isinstance(raw_education_details, list):
+        raise HTTPException(status_code=422, detail="Les informations des formations sont invalides.")
+    try:
+        education_records = [
+            EducationRecord.model_validate(record)
+            for record in raw_education_details
+        ]
+    except ValidationError as error:
+        raise HTTPException(status_code=422, detail="Chaque formation doit préciser l'établissement, le diplôme et l'année.") from error
+    if [record.level for record in education_records] != REQUIRED_EDUCATION_LEVELS[education_level]:
+        raise HTTPException(
+            status_code=422,
+            detail="Veuillez renseigner chaque niveau de diplôme requis, dans l'ordre.",
+        )
+    if any(not record.institution.strip() or not record.diploma.strip() for record in education_records):
+        raise HTTPException(status_code=422, detail="L'établissement et le diplôme ne peuvent pas être vides.")
 
     saved_paths = []
     uploads = {
@@ -419,13 +450,24 @@ async def save_candidate_profile_route(
                 if doc_type in required_documents:
                     raise HTTPException(status_code=400, detail=f"Veuillez importer : {labels[doc_type]}.")
 
+        highest_education = education_records[-1]
         data = {
             "first_name": first_name.strip(), "last_name": last_name.strip(),
             "phone": phone.strip(), "birth_date": birth_date, "gender": gender,
             "city": city.strip(), "address": address.strip(),
             "nationality": nationality.strip(), "education_level": education_level,
-            "institution": institution.strip(), "specialty": specialty.strip(),
-            "graduation_year": graduation_year
+            "institution": highest_education.institution.strip(),
+            "specialty": highest_education.diploma.strip(),
+            "graduation_year": highest_education.graduation_year,
+            "education_details": [
+                {
+                    "level": record.level,
+                    "institution": record.institution.strip(),
+                    "diploma": record.diploma.strip(),
+                    "graduation_year": record.graduation_year,
+                }
+                for record in education_records
+            ],
         }
         save_candidate_profile(user["id"], data)
         full_name = f"{first_name.strip()} {last_name.strip()}".strip()

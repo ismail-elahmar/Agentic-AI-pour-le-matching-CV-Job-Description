@@ -1,7 +1,63 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import businessImage from './assets/hero-business.jpg'
+import healthcareImage from './assets/hero-healthcare.jpg'
+import engineeringImage from './assets/hero-engineering.jpg'
+import teamImage from './assets/hero-team.jpg'
+import executiveImage from './assets/hero-executive.jpg'
 import './App.css'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api'
+
+const HERO_SLIDES = [
+  {
+    image: businessImage,
+    alt: 'Deux professionnelles échangent autour d’une table dans un bureau',
+    title: 'Cadres & recrutement',
+    description: 'Des échanges professionnels qui ouvrent de nouvelles perspectives.',
+    popupTitle: 'Rencontre professionnelle',
+    popupText: 'Le talent au centre',
+  },
+  {
+    image: healthcareImage,
+    alt: 'Un médecin en blouse blanche, stéthoscope autour du cou',
+    title: 'Santé & bien-être',
+    description: 'Les professionnels qui font avancer les métiers du soin.',
+    popupTitle: 'Secteur santé',
+    popupText: 'Des profils engagés',
+  },
+  {
+    image: engineeringImage,
+    alt: 'Une ingénieure travaille sur un équipement dans un atelier industriel',
+    title: 'Ingénierie & industrie',
+    description: 'Des compétences techniques au service de projets concrets.',
+    popupTitle: 'Expertise technique',
+    popupText: 'Des idées qui prennent forme',
+  },
+  {
+    image: teamImage,
+    alt: 'Une équipe de professionnels collabore autour de plusieurs ordinateurs',
+    title: 'Technologie & innovation',
+    description: 'Des équipes qui imaginent et construisent les solutions de demain.',
+    popupTitle: 'Équipe en action',
+    popupText: 'La collaboration fait la différence',
+  },
+  {
+    image: executiveImage,
+    alt: 'Portrait d’une professionnelle en veste grise dans un environnement de bureau',
+    title: 'Chaque profil a sa place',
+    description: 'Valorisez votre parcours, quel que soit votre domaine.',
+    popupTitle: 'Profil mis en lumière',
+    popupText: 'Votre expérience compte',
+  },
+]
+
+const EDUCATION_STAGES = [
+  { level: 'Bac+2', key: 'bac2', title: 'Bac+2' },
+  { level: 'Bac+3', key: 'bac3', title: 'Bac+3 · Licence' },
+  { level: 'Bac+5', key: 'bac5', title: 'Bac+5 · Master' },
+]
+
+const EDUCATION_STAGE_COUNTS = { 'Bac+2': 1, 'Bac+3': 2, 'Bac+5': 3 }
 
 async function request(path, { token, ...options } = {}) {
   const headers = new Headers(options.headers || {})
@@ -25,6 +81,47 @@ async function request(path, { token, ...options } = {}) {
   return body
 }
 
+function uploadRequest(path, { method, token, body, onProgress }) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open(method, `${API_URL}${path}`)
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+
+    xhr.upload.addEventListener('progress', (event) => {
+      onProgress(event.lengthComputable
+        ? Math.round((event.loaded / event.total) * 100)
+        : null)
+    })
+    xhr.addEventListener('load', () => {
+      const contentType = xhr.getResponseHeader('content-type') || ''
+      let responseBody = xhr.responseText
+      if (contentType.includes('application/json')) {
+        try {
+          responseBody = JSON.parse(xhr.responseText)
+        } catch {
+          reject(new Error('La réponse du serveur est invalide.'))
+          return
+        }
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300) {
+        let detail = typeof responseBody === 'object' && responseBody !== null
+          ? responseBody.detail || responseBody.message
+          : responseBody
+        if (Array.isArray(detail)) {
+          detail = detail.map((issue) => issue.msg || JSON.stringify(issue)).join(' ')
+        }
+        reject(new Error(typeof detail === 'string' && detail ? detail : `Erreur HTTP ${xhr.status}`))
+        return
+      }
+      resolve(responseBody)
+    })
+    xhr.addEventListener('error', () => reject(new Error("Échec de l'envoi. Vérifiez votre connexion puis réessayez.")))
+    xhr.addEventListener('abort', () => reject(new Error("L'envoi a été interrompu. Veuillez réessayer.")))
+    xhr.send(body)
+  })
+}
+
 function getErrorMessage(error) {
   return error instanceof Error ? error.message : 'Une erreur inattendue est survenue.'
 }
@@ -37,8 +134,81 @@ function readStoredUser() {
   }
 }
 
+function getInitialTheme() {
+  const savedTheme = localStorage.getItem('talentbridge_theme')
+  const theme = savedTheme === 'light' || savedTheme === 'dark'
+    ? savedTheme
+    : window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  document.documentElement.dataset.theme = theme
+  return theme
+}
+
+function HeroCarousel() {
+  const [activeSlide, setActiveSlide] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+
+  useEffect(() => {
+    if (isPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const timer = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % HERO_SLIDES.length)
+    }, 5600)
+    return () => window.clearInterval(timer)
+  }, [isPaused])
+
+  return (
+    <div className="hero-carousel" role="region" aria-label="Carrousel des opportunités">
+      <div className="hero-carousel-stage">
+        {HERO_SLIDES.map((slide, index) => (
+          <div
+            className={`hero-slide${index === activeSlide ? ' is-active' : ''}`}
+            key={slide.title}
+            aria-hidden={index !== activeSlide}
+          >
+            <img src={slide.image} alt={slide.alt} />
+            <div className={`hero-floating-note hero-floating-note-${index + 1}`} aria-hidden="true">
+              <span className="hero-floating-icon">✦</span>
+              <span><strong>{slide.popupTitle}</strong><small>{slide.popupText}</small></span>
+            </div>
+            <div className="hero-slide-caption">
+              <span>VOTRE AVENIR, EN MOUVEMENT</span>
+              <strong>{slide.title}</strong>
+              <p>{slide.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="hero-carousel-controls">
+        <button
+          className="hero-carousel-toggle"
+          type="button"
+          aria-label={isPaused ? 'Relancer le carrousel' : 'Mettre le carrousel en pause'}
+          onClick={() => setIsPaused((paused) => !paused)}
+        >
+          {isPaused ? '▶' : 'Ⅱ'}
+        </button>
+        <span className="hero-carousel-count">
+          {String(activeSlide + 1).padStart(2, '0')} <i>/</i> {String(HERO_SLIDES.length).padStart(2, '0')}
+        </span>
+        <div className="hero-carousel-dots" aria-label="Choisir une image">
+          {HERO_SLIDES.map((slide, index) => (
+            <button
+              aria-label={`Afficher l’image ${index + 1} : ${slide.title}`}
+              aria-pressed={index === activeSlide}
+              className={index === activeSlide ? 'is-active' : ''}
+              key={slide.title}
+              onClick={() => setActiveSlide(index)}
+              type="button"
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function App() {
   const [token, setToken] = useState(() => localStorage.getItem('talentbridge_token'))
+  const [theme, setTheme] = useState(getInitialTheme)
   const [user, setUser] = useState(readStoredUser)
   const [page, setPage] = useState('jobs')
   const [jobs, setJobs] = useState([])
@@ -46,10 +216,20 @@ function App() {
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('login')
   const [selectedJob, setSelectedJob] = useState(null)
+  const [selectedOffer, setSelectedOffer] = useState(null)
+  const [applicationBusy, setApplicationBusy] = useState(false)
+  const [applicationUploadProgress, setApplicationUploadProgress] = useState(null)
+  const [applicationUploadError, setApplicationUploadError] = useState('')
   const [query, setQuery] = useState('')
   const [profile, setProfile] = useState(null)
   const [applications, setApplications] = useState([])
   const [selectedResult, setSelectedResult] = useState(null)
+  const jobGridRef = useRef(null)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('talentbridge_theme', theme)
+  }, [theme])
 
   const loadWorkspace = useCallback(async (activeToken, activeUser) => {
     if (!activeToken || !activeUser) return
@@ -83,6 +263,13 @@ function App() {
   const reportSuccess = useCallback((text) => {
     setNotice({ type: 'success', text })
   }, [])
+  const handleOfferSaved = useCallback((text) => {
+    setNotice({ type: 'success', text })
+    setPage('jobs')
+    request('/jobs')
+      .then(setJobs)
+      .catch((error) => setNotice({ type: 'error', text: `Offre enregistrée, mais impossible d’actualiser la page : ${getErrorMessage(error)}` }))
+  }, [])
 
   useEffect(() => {
     request('/jobs')
@@ -115,6 +302,35 @@ function App() {
     ].join(' ').toLocaleLowerCase('fr').includes(normalizedQuery))
   }, [jobs, query])
 
+  useEffect(() => {
+    const grid = jobGridRef.current
+    if (!grid) return undefined
+
+    const cards = Array.from(grid.querySelectorAll('.job-card'))
+    cards.forEach((card) => {
+      card.classList.remove('is-visible')
+      card.style.removeProperty('--reveal-delay')
+    })
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      cards.forEach((card) => card.classList.add('is-visible'))
+      return undefined
+    }
+
+    const cardOrder = new Map(cards.map((card, index) => [card, index]))
+    const observer = new IntersectionObserver((entries) => {
+      const visibleEntries = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((left, right) => cardOrder.get(left.target) - cardOrder.get(right.target))
+      visibleEntries.forEach((entry, index) => {
+        entry.target.style.setProperty('--reveal-delay', `${index * 240}ms`)
+        entry.target.classList.add('is-visible')
+        observer.unobserve(entry.target)
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' })
+    cards.forEach((card) => observer.observe(card))
+    return () => observer.disconnect()
+  }, [filteredJobs, page])
+
   function handleAuthenticated(result) {
     localStorage.setItem('talentbridge_token', result.access_token)
     localStorage.setItem('talentbridge_user', JSON.stringify(result.user))
@@ -139,6 +355,8 @@ function App() {
   }
 
   function startApplication(job) {
+    setApplicationUploadProgress(null)
+    setApplicationUploadError('')
     if (!user) {
       setSelectedJob(job)
       setAuthMode('login')
@@ -154,11 +372,20 @@ function App() {
 
   async function submitApplication(event) {
     event.preventDefault()
+    if (applicationBusy) return
     const form = new FormData()
     form.set('job_id', String(selectedJob.id))
     form.set('cv', event.currentTarget.elements.cv.files[0])
+    setApplicationBusy(true)
+    setApplicationUploadProgress(0)
+    setApplicationUploadError('')
     try {
-      const result = await request('/applications', { method: 'POST', body: form, token })
+      const result = await uploadRequest('/applications', {
+        method: 'POST',
+        body: form,
+        token,
+        onProgress: setApplicationUploadProgress,
+      })
       setSelectedJob(null)
       const emailNotice = result.email_notifications === 'queued'
         ? 'Une confirmation candidat et une notification recruteur ont été programmées.'
@@ -166,10 +393,15 @@ function App() {
           ? 'La confirmation candidat est programmée, mais l’adresse de notification recruteur manque.'
           : 'Les notifications e-mail ne sont pas configurées.'
       setNotice({ type: 'success', text: `Votre candidature a été envoyée. ${emailNotice}` })
-      setPage('applications')
+      setPage('jobs')
       await loadWorkspace(token, user)
     } catch (error) {
-      setNotice({ type: 'error', text: getErrorMessage(error) })
+      const message = getErrorMessage(error)
+      setApplicationUploadError(message)
+      setApplicationUploadProgress(null)
+      setNotice({ type: 'error', text: message })
+    } finally {
+      setApplicationBusy(false)
     }
   }
 
@@ -208,6 +440,16 @@ function App() {
           ))}
         </nav>
         <div className="account-area">
+          <button
+            className="theme-toggle"
+            type="button"
+            aria-label={`Passer au mode ${theme === 'dark' ? 'clair' : 'sombre'}`}
+            aria-pressed={theme === 'dark'}
+            onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+          >
+            <span className="theme-toggle-icon" aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+            <span className="theme-toggle-label">{theme === 'dark' ? 'Clair' : 'Sombre'}</span>
+          </button>
           {user ? (
             <>
               <span className="user-greeting">{user.full_name}</span>
@@ -233,6 +475,7 @@ function App() {
         {page === 'jobs' && (
           <section className="page-section">
             <div className="hero-panel">
+              <HeroCarousel />
               <div className="hero-copy">
                 <span className="eyebrow"><span className="eyebrow-dot" /> TALENTBRIDGE · CARRIÈRES</span>
                 <h1>Trouvez le poste qui<br /><em>vous ressemble.</em></h1>
@@ -243,20 +486,6 @@ function App() {
                   <div><strong>100%</strong><span>candidatures suivies</span></div>
                 </div>
               </div>
-              <div className="hero-art" aria-hidden="true">
-                <div className="art-orbit orbit-one" />
-                <div className="art-orbit orbit-two" />
-                <div className="art-card">
-                  <span className="art-card-icon">✳</span>
-                  <span className="art-card-label">VOTRE PROCHAIN DÉFI</span>
-                  <span className="art-card-title">Commence ici.</span>
-                  <span className="art-card-line" />
-                  <span className="art-card-line short" />
-                </div>
-                <span className="art-spark spark-one">✦</span>
-                <span className="art-spark spark-two">✧</span>
-              </div>
-              <div className="hero-index">01 <span>/</span> 03</div>
             </div>
 
             <div className="section-heading jobs-heading">
@@ -271,9 +500,15 @@ function App() {
               </label>
             </div>
             {filteredJobs.length ? (
-              <div className="job-grid">
+              <div className="job-grid scroll-reveal" ref={jobGridRef}>
                 {filteredJobs.map((job, index) => (
-                  <JobCard key={job.id} job={job} index={index} onApply={startApplication} />
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    index={index}
+                    onApply={startApplication}
+                    onSelect={setSelectedOffer}
+                  />
                 ))}
               </div>
             ) : (
@@ -295,7 +530,8 @@ function App() {
               setProfile(updatedProfile)
               setUser(updatedUser)
               localStorage.setItem('talentbridge_user', JSON.stringify(updatedUser))
-              setNotice({ type: 'success', text: 'Votre profil a été enregistré.' })
+              setNotice({ type: 'success', text: 'Votre profil et vos documents ont été enregistrés.' })
+              setPage('jobs')
             }}
             onError={(error) => setNotice({ type: 'error', text: getErrorMessage(error) })}
           />
@@ -317,6 +553,7 @@ function App() {
             onRefresh={refreshWorkspace}
             onError={reportError}
             onSuccess={reportSuccess}
+            onOfferSaved={handleOfferSaved}
           />
         )}
       </main>
@@ -339,19 +576,41 @@ function App() {
         />
       )}
 
+      {selectedOffer && (
+        <Modal title="Détail de l’offre" onClose={() => setSelectedOffer(null)} wide>
+          <JobDetails
+            job={selectedOffer}
+            user={user}
+            onApply={() => {
+              const job = selectedOffer
+              setSelectedOffer(null)
+              startApplication(job)
+            }}
+          />
+        </Modal>
+      )}
+
       {selectedJob && user?.role === 'candidate' && (
-        <Modal title="Postuler à cette offre" onClose={() => setSelectedJob(null)}>
+        <Modal
+          title="Postuler à cette offre"
+          onClose={() => setSelectedJob(null)}
+          closeDisabled={applicationBusy}
+        >
           <div className="apply-job-summary">
             <span className="company-avatar">{selectedJob.title?.slice(0, 1) || 'T'}</span>
             <div><strong>{selectedJob.title}</strong><span>{selectedJob.location || 'Maroc'} · {selectedJob.employment_type || 'CDI'}</span></div>
           </div>
           <p className="form-intro">Vos diplômes et votre CIN seront repris depuis votre profil. Ajoutez votre CV au format PDF pour envoyer votre candidature.</p>
+          {applicationBusy && <UploadProgress progress={applicationUploadProgress} label="Envoi du CV et de votre candidature…" />}
+          {applicationUploadError && !applicationBusy && <div className="upload-error" role="alert">{applicationUploadError}</div>}
           {profile ? (
             <form className="form-stack" onSubmit={submitApplication}>
               <FileField label="CV (PDF)" name="cv" required accept=".pdf,application/pdf" />
               <div className="form-actions">
-                <button className="button button-outline" type="button" onClick={() => setSelectedJob(null)}>Annuler</button>
-                <button className="button button-primary" type="submit">Envoyer ma candidature <span>→</span></button>
+                <button className="button button-outline" type="button" disabled={applicationBusy} onClick={() => setSelectedJob(null)}>Annuler</button>
+                <button className="button button-primary" type="submit" disabled={applicationBusy}>
+                  {applicationBusy ? 'Envoi en cours…' : 'Envoyer ma candidature'} <span>→</span>
+                </button>
               </div>
             </form>
           ) : (
@@ -372,13 +631,16 @@ function App() {
   )
 }
 
-function JobCard({ job, index, onApply }) {
+function JobCard({ job, index, onApply, onSelect }) {
   const requirements = job.requirements || {}
   const skills = job.required_skills?.length
     ? job.required_skills
     : requirements.required_skills || []
   return (
-    <article className="job-card" style={{ '--card-delay': `${index * 60}ms` }}>
+    <article
+      className="job-card"
+      onClick={() => onSelect(job)}
+    >
       <div className="job-card-top">
         <span className={`company-avatar avatar-${index % 4}`}>{job.title?.slice(0, 1) || 'T'}</span>
         <span className="job-type">{job.employment_type || 'CDI'}</span>
@@ -392,9 +654,99 @@ function JobCard({ job, index, onApply }) {
       </div>
       <div className="job-card-bottom">
         <span>{job.min_experience_years ?? requirements.min_experience_years ?? 0}+ ans d’expérience</span>
-        <button className="button button-dark button-small" onClick={() => onApply(job)}>Postuler <span>↗</span></button>
+        <div className="job-card-actions">
+          <button
+            className="job-details-link"
+            onClick={(event) => {
+              event.stopPropagation()
+              onSelect(job)
+            }}
+          >
+            Détails <span>↗</span>
+          </button>
+          <button
+            className="button button-dark button-small"
+            onClick={(event) => {
+              event.stopPropagation()
+              onApply(job)
+            }}
+          >
+            Postuler <span>↗</span>
+          </button>
+        </div>
       </div>
     </article>
+  )
+}
+
+function JobDetails({ job, user, onApply }) {
+  const requirements = job.requirements || {}
+  const requiredSkills = job.required_skills?.length
+    ? job.required_skills
+    : requirements.required_skills || []
+  const preferredSkills = job.preferred_skills?.length
+    ? job.preferred_skills
+    : requirements.preferred_skills || []
+  const languages = job.languages?.length
+    ? job.languages
+    : requirements.languages || []
+  const experience = job.min_experience_years ?? requirements.min_experience_years ?? 0
+  const requiredDegree = job.required_degree || requirements.required_degree
+  const canApply = !user || user.role === 'candidate'
+
+  return (
+    <div className="job-details">
+      <div className="job-details-heading">
+        <span className="company-avatar">{job.title?.slice(0, 1) || 'T'}</span>
+        <div>
+          <span className="eyebrow">OPPORTUNITÉ TALENTBRIDGE</span>
+          <h3>{job.title}</h3>
+          <p>{job.location || requirements.location || 'Maroc'} <i /> {job.employment_type || requirements.employment_type || 'CDI'}</p>
+        </div>
+      </div>
+
+      <div className="job-details-facts">
+        <div><span className="eyebrow">EXPÉRIENCE</span><strong>{experience}+ ans</strong></div>
+        <div><span className="eyebrow">CONTRAT</span><strong>{job.employment_type || requirements.employment_type || 'CDI'}</strong></div>
+        <div><span className="eyebrow">LOCALISATION</span><strong>{job.location || requirements.location || 'Maroc'}</strong></div>
+      </div>
+
+      <section className="job-detail-section">
+        <span className="eyebrow">À PROPOS DU POSTE</span>
+        <p className="job-detail-description">
+          {job.description || 'Rejoignez une équipe ambitieuse et contribuez à des projets qui font la différence.'}
+        </p>
+      </section>
+
+      {(requiredDegree || requiredSkills.length > 0 || preferredSkills.length > 0 || languages.length > 0) && (
+        <section className="job-detail-section">
+          <span className="eyebrow">PROFIL RECHERCHÉ</span>
+          {requiredDegree && <p className="job-degree"><strong>Formation :</strong> {requiredDegree}</p>}
+          <div className="job-detail-skill-groups">
+            {requiredSkills.length > 0 && <SkillGroup title="Compétences requises" skills={requiredSkills} />}
+            {preferredSkills.length > 0 && <SkillGroup title="Atouts appréciés" skills={preferredSkills} />}
+            {languages.length > 0 && <SkillGroup title="Langues" skills={languages} />}
+          </div>
+        </section>
+      )}
+
+      <div className="job-details-footer">
+        <span className="muted-note">Prenez le temps de consulter les critères avant de postuler.</span>
+        <button className="button button-primary" disabled={!canApply} onClick={onApply}>
+          {user?.role === 'admin' ? 'Réservé aux candidats' : user ? 'Postuler à cette offre' : 'Se connecter pour postuler'}
+          {canApply && <span>→</span>}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function SkillGroup({ title, skills }) {
+  return (
+    <div className="job-skill-group">
+      <strong>{title}</strong>
+      <div className="job-tags">{skills.map((skill) => <span key={skill}>{skill}</span>)}</div>
+    </div>
   )
 }
 
@@ -447,7 +799,13 @@ function AuthModal({ mode, onModeChange, onClose, onAuthenticated, onError }) {
 
 function ProfilePage({ token, profile, user, onSaved, onError }) {
   const [busy, setBusy] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(null)
+  const [uploadError, setUploadError] = useState('')
   const [level, setLevel] = useState(profile?.education_level || 'Bac+2')
+  const [educationOverrides, setEducationOverrides] = useState(null)
+  const educationDetails = educationOverrides ?? profile?.education_details ?? []
+
+  const visibleEducationStages = EDUCATION_STAGES.slice(0, EDUCATION_STAGE_COUNTS[level])
   const diplomaFields = {
     'Bac+2': [['diploma_bac2', 'Diplôme Bac+2']],
     'Bac+3': [['diploma_bac2', 'Diplôme Bac+2'], ['diploma_licence', 'Diplôme Licence']],
@@ -456,12 +814,28 @@ function ProfilePage({ token, profile, user, onSaved, onError }) {
 
   async function submit(event) {
     event.preventDefault()
+    if (busy) return
     setBusy(true)
+    setUploadProgress(0)
+    setUploadError('')
     const form = new FormData(event.currentTarget)
+    const educationPayload = visibleEducationStages.map((stage) => ({
+      level: stage.level,
+      institution: String(form.get(`school_${stage.key}`) || '').trim(),
+      diploma: String(form.get(`degree_${stage.key}`) || '').trim(),
+      graduation_year: Number(form.get(`year_${stage.key}`)),
+    }))
+    form.set('education_details', JSON.stringify(educationPayload))
     try {
-      const result = await request('/candidate/profile', { method: 'PUT', body: form, token })
+      const result = await uploadRequest('/candidate/profile', {
+        method: 'PUT',
+        body: form,
+        token,
+        onProgress: setUploadProgress,
+      })
       onSaved(result.profile, result.user || user)
     } catch (error) {
+      setUploadError(getErrorMessage(error))
       onError(error)
     } finally {
       setBusy(false)
@@ -486,9 +860,60 @@ function ProfilePage({ token, profile, user, onSaved, onError }) {
         <div className="panel-heading sub-heading"><div><span className="eyebrow">PARCOURS ACADÉMIQUE</span><h2>Votre formation</h2></div><span className="panel-step">02 <i>/ 02</i></span></div>
         <div className="form-grid">
           <label className="field"><span>Niveau d’études</span><select name="education_level" value={level} onChange={(event) => setLevel(event.target.value)} required><option>Bac+2</option><option>Bac+3</option><option>Bac+5</option></select></label>
-          <TextField label="Année d’obtention" name="graduation_year" type="number" min="1950" max="2100" defaultValue={profile?.graduation_year || ''} required />
-          <TextField label="Établissement" name="institution" defaultValue={profile?.institution || ''} required />
-          <TextField label="Spécialité" name="specialty" defaultValue={profile?.specialty || ''} required />
+        </div>
+        <p className="education-hint">
+          {level === 'Bac+2'
+            ? 'Renseignez votre diplôme Bac+2.'
+            : `Indiquez les informations de chaque diplôme obtenu jusqu’au niveau ${level}.`}
+        </p>
+        <div className="education-stage-list">
+          {visibleEducationStages.map((stage, index) => {
+            const details = educationDetails.find((item) => item.level === stage.level) || {}
+            const updateDetails = (field, value) => {
+              setEducationOverrides((overrides) => {
+                const current = overrides ?? profile?.education_details ?? []
+                const existing = current.find((item) => item.level === stage.level) || { level: stage.level }
+                return [
+                  ...current.filter((item) => item.level !== stage.level),
+                  { ...existing, [field]: value },
+                ]
+              })
+            }
+            return (
+              <section className="education-stage" key={stage.level}>
+                <div className="education-stage-heading">
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <h3>{stage.title}</h3>
+                </div>
+                <div className="form-grid">
+                  <TextField
+                    label="École / établissement"
+                    name={`school_${stage.key}`}
+                    value={details.institution || ''}
+                    onChange={(event) => updateDetails('institution', event.target.value)}
+                    required
+                  />
+                  <TextField
+                    label="Diplôme obtenu"
+                    name={`degree_${stage.key}`}
+                    value={details.diploma || ''}
+                    onChange={(event) => updateDetails('diploma', event.target.value)}
+                    required
+                  />
+                  <TextField
+                    label="Année d’obtention"
+                    name={`year_${stage.key}`}
+                    type="number"
+                    min="1950"
+                    max="2100"
+                    value={details.graduation_year || ''}
+                    onChange={(event) => updateDetails('graduation_year', event.target.value)}
+                    required
+                  />
+                </div>
+              </section>
+            )
+          })}
         </div>
         <div className="document-upload-section">
           <span className="eyebrow">DOCUMENTS JUSTIFICATIFS</span>
@@ -510,6 +935,8 @@ function ProfilePage({ token, profile, user, onSaved, onError }) {
               />
             ))}
           </div>
+          {busy && <UploadProgress progress={uploadProgress} label="Envoi du profil et des documents…" />}
+          {uploadError && !busy && <div className="upload-error" role="alert">{uploadError}</div>}
         </div>
         <div className="form-actions"><span className="muted-note">Les champs marqués sont nécessaires pour postuler.</span><button className="button button-primary" type="submit" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer mon profil'} <span>→</span></button></div>
       </form>
@@ -551,7 +978,7 @@ function CandidateApplications({ applications, token, onRefresh, onShowResult })
   )
 }
 
-function AdminDashboard({ token, applications, onRefresh, onError, onSuccess }) {
+function AdminDashboard({ token, applications, onRefresh, onError, onSuccess, onOfferSaved }) {
   const [tab, setTab] = useState('applications')
   const [busyId, setBusyId] = useState(null)
   const [result, setResult] = useState(null)
@@ -602,7 +1029,7 @@ function AdminDashboard({ token, applications, onRefresh, onError, onSuccess }) 
         <button className="button button-outline button-small" onClick={onRefresh}>↻ Actualiser</button>
       </div>
       {tab === 'jobs' ? (
-        <JobManager token={token} onError={onError} onSuccess={onSuccess} />
+        <JobManager token={token} onError={onError} onSuccess={onSuccess} onOfferSaved={onOfferSaved} />
       ) : (
         applications.length ? (
           <div className="table-wrap">
@@ -645,7 +1072,7 @@ function AdminDashboard({ token, applications, onRefresh, onError, onSuccess }) 
   )
 }
 
-function JobManager({ token, onError, onSuccess }) {
+function JobManager({ token, onError, onSuccess, onOfferSaved }) {
   const [jobs, setJobs] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -684,7 +1111,7 @@ function JobManager({ token, onError, onSuccess }) {
 
   return (
     <div className="job-management">
-      <CreateJobForm token={token} onCreated={() => { onSuccess('Offre enregistrée.'); loadJobs() }} onError={onError} />
+      <CreateJobForm token={token} onCreated={() => onOfferSaved('Offre enregistrée.')} onError={onError} />
       <div className="section-heading admin-jobs-heading"><div><span className="eyebrow">OFFRES DU RECRUTEUR</span><h2>Offres publiées et brouillons<span className="heading-period">.</span></h2></div></div>
       {loading ? <p className="muted-note">Chargement des offres…</p> : jobs.length ? (
         <div className="admin-job-list">
@@ -692,7 +1119,7 @@ function JobManager({ token, onError, onSuccess }) {
             <article className="admin-job-row" key={job.id}>
               <div><span className="eyebrow">OFFRE #{job.id}</span><h3>{job.title}</h3><p>{job.location || 'Maroc'} · {job.employment_type || 'CDI'}</p></div>
               <label className="field compact-field"><span>Statut</span><select value={job.status} onChange={(event) => updateStatus(job, event.target.value)}><option value="draft">Brouillon</option><option value="published">Publiée</option><option value="closed">Clôturée</option></select></label>
-              <JobEditForm job={job} token={token} onError={onError} onSaved={() => { onSuccess('Offre modifiée.'); loadJobs() }} />
+              <JobEditForm job={job} token={token} onError={onError} onSaved={() => onOfferSaved('Offre modifiée.')} />
             </article>
           ))}
         </div>
@@ -862,12 +1289,49 @@ function TextField({ label, name, type = 'text', ...props }) {
 }
 
 function FileField({ label, name, required = false, accept, currentFile }) {
+  const [selectedFilename, setSelectedFilename] = useState('')
   const fileHint = accept?.includes('image') ? 'PDF ou image' : 'PDF uniquement'
   return (
     <label className="field file-field">
       <span>{label}{required && <b> *</b>}</span>
-      <span className="file-control"><input name={name} type="file" accept={accept} required={required && !currentFile} /><span className="file-name">{currentFile || fileHint}</span></span>
+      <span className="file-control">
+        <input
+          name={name}
+          type="file"
+          accept={accept}
+          required={required && !currentFile}
+          onChange={(event) => setSelectedFilename(event.target.files?.[0]?.name || '')}
+        />
+        <span className={`file-name ${selectedFilename ? 'file-selected' : ''}`}>{selectedFilename || currentFile || fileHint}</span>
+      </span>
     </label>
+  )
+}
+
+function UploadProgress({ progress, label }) {
+  const hasProgress = typeof progress === 'number'
+  return (
+    <div className="upload-progress" role="status" aria-live="polite">
+      <div className="upload-progress-heading">
+        <span className="upload-spinner" aria-hidden="true" />
+        <span>{progress === 100 ? 'Fichier transmis, validation en cours…' : label}</span>
+        {hasProgress && <strong>{progress}%</strong>}
+      </div>
+      <div
+        className="upload-progress-track"
+        role="progressbar"
+        aria-label="Progression de l’envoi"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow={hasProgress ? progress : undefined}
+      >
+        <span
+          className={hasProgress ? '' : 'indeterminate'}
+          style={hasProgress ? { width: `${progress}%` } : undefined}
+        />
+      </div>
+      <p>Ne fermez pas cette fenêtre pendant l’envoi.</p>
+    </div>
   )
 }
 
@@ -935,11 +1399,11 @@ function ApplicationDocuments({ applicationId, token }) {
   ))
 }
 
-function Modal({ title, onClose, children, wide = false }) {
+function Modal({ title, onClose, children, wide = false, closeDisabled = false }) {
   return (
-    <div className="modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <div className="modal-overlay" onMouseDown={(event) => { if (!closeDisabled && event.target === event.currentTarget) onClose() }}>
       <section className={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="modal-heading"><div><span className="eyebrow">TALENTBRIDGE</span><h2>{title}</h2></div><button className="modal-close" aria-label="Fermer" onClick={onClose}>×</button></div>
+        <div className="modal-heading"><div><span className="eyebrow">TALENTBRIDGE</span><h2 tabIndex={-1} autoFocus>{title}</h2></div><button className="modal-close" aria-label="Fermer" disabled={closeDisabled} onClick={onClose}>×</button></div>
         {children}
       </section>
     </div>

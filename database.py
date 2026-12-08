@@ -115,6 +115,17 @@ def init_db():
         """)
 
         db.execute("""
+            CREATE TABLE IF NOT EXISTS candidate_education (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                education_level TEXT NOT NULL,
+                institution TEXT NOT NULL,
+                diploma TEXT NOT NULL,
+                graduation_year INTEGER NOT NULL,
+                PRIMARY KEY (user_id, education_level)
+            )
+        """)
+
+        db.execute("""
             CREATE TABLE IF NOT EXISTS candidate_documents (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -703,10 +714,29 @@ def get_candidate_profile(user_id):
             "SELECT document_type, original_name FROM candidate_documents WHERE user_id = ?",
             (user_id,)
         ).fetchall()
+        education_rows = db.execute("""
+            SELECT education_level AS level, institution, diploma, graduation_year
+            FROM candidate_education
+            WHERE user_id = ?
+            ORDER BY CASE education_level
+                WHEN 'Bac+2' THEN 1
+                WHEN 'Bac+3' THEN 2
+                WHEN 'Bac+5' THEN 3
+                ELSE 4
+            END
+        """, (user_id,)).fetchall()
     profile = dict(row) if row else None
     if profile:
         profile.pop("updated_at", None)
         profile["documents"] = {item["document_type"]: item["original_name"] for item in docs}
+        profile["education_details"] = [dict(item) for item in education_rows]
+        if not profile["education_details"] and profile["education_level"] in {"Bac+2", "Bac+3", "Bac+5"}:
+            profile["education_details"] = [{
+                "level": profile["education_level"],
+                "institution": profile["institution"],
+                "diploma": profile["specialty"],
+                "graduation_year": profile["graduation_year"],
+            }]
     return profile
 
 
@@ -732,6 +762,23 @@ def save_candidate_profile(user_id, data):
                 f"INSERT INTO candidate_profiles ({columns}) VALUES ({placeholders})",
                 [user_id] + values
             )
+        education_details = data.get("education_details")
+        if education_details is not None:
+            db.execute("DELETE FROM candidate_education WHERE user_id = ?", (user_id,))
+            db.executemany("""
+                INSERT INTO candidate_education
+                    (user_id, education_level, institution, diploma, graduation_year)
+                VALUES (?, ?, ?, ?, ?)
+            """, [
+                (
+                    user_id,
+                    item["level"],
+                    item["institution"],
+                    item["diploma"],
+                    item["graduation_year"],
+                )
+                for item in education_details
+            ])
         db.commit()
     return get_candidate_profile(user_id)
 

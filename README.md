@@ -92,3 +92,21 @@ py -m uvicorn api:app --reload
 ```
 
 Le script crée cinq profils et candidatures fictifs, des CV, diplômes et CIN synthétiques ainsi que deux offres. Il demande un mot de passe temporaire commun aux cinq comptes candidats; les identifiants sont en `example.test`. Les fichiers et la base sont ignorés par Git. Les agents Gemini ne sont pas exécutés à la génération; un recruteur peut lancer l'analyse depuis le tableau de bord.
+
+## Parcours académique du profil candidat
+
+Le niveau Bac+3 demande les informations Bac+2 et Bac+3; le niveau Bac+5 demande aussi le diplôme Bac+5. Pour chaque niveau, le candidat renseigne l’établissement, l’intitulé du diplôme et l’année. Les formations sont conservées séparément dans `candidate_education`; les profils existants restent lisibles et peuvent compléter les niveaux manquants lors de leur prochaine modification.
+
+## Photos du bandeau d’accueil
+
+Les photos du carrousel sont stockées localement dans `frontend/src/assets/` et proviennent d’Unsplash. Elles sont utilisées selon la [licence Unsplash](https://unsplash.com/license) :
+
+- [Réunion professionnelle](https://images.unsplash.com/photo-1551836022-d5d88e9218df)
+- [Professionnel de santé](https://images.unsplash.com/photo-1612349317150-e413f6a5b16d)
+- [Ingénierie industrielle](https://images.unsplash.com/photo-1581091226825-a6a2a5aee158)
+- [Équipe technologique](https://images.unsplash.com/photo-1521737711867-e3b97375f902)
+- [Portrait professionnel](https://images.unsplash.com/photo-1573496359142-b8d87734a5a2)
+
+## Apparence
+
+Le bouton dans l’en-tête permet de passer du thème clair au thème sombre. La préférence est conservée dans le navigateur; lors de la première visite, l’application suit le thème du système. Les cartes d’offres se dévoilent en séquence lorsque l’utilisateur les atteint en faisant défiler la page.

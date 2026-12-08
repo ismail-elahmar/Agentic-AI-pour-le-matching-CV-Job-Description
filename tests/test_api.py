@@ -120,6 +120,119 @@ def test_private_candidate_documents_require_owner_and_stay_under_storage(
     assert {item["type"] for item in admin_documents.json()["documents"]} == {"cv", "cin"}
 
 
+def test_candidate_profile_saves_education_for_each_required_level(client, candidate_token):
+    _, token = candidate_token
+    education = [
+        {
+            "level": "Bac+2",
+            "institution": "Institut Atlas",
+            "diploma": "Technicien spécialisé",
+            "graduation_year": 2019,
+        },
+        {
+            "level": "Bac+3",
+            "institution": "Université Atlas",
+            "diploma": "Licence en informatique",
+            "graduation_year": 2020,
+        },
+        {
+            "level": "Bac+5",
+            "institution": "École Horizon",
+            "diploma": "Master en data science",
+            "graduation_year": 2022,
+        },
+    ]
+    response = client.put(
+        "/api/candidate/profile",
+        headers=auth(token),
+        data={
+            "first_name": "Candidate",
+            "last_name": "Example",
+            "phone": "+212600000000",
+            "birth_date": "1998-01-01",
+            "gender": "Non renseigné",
+            "city": "Rabat",
+            "address": "",
+            "nationality": "Marocaine",
+            "education_level": "Bac+5",
+            "education_details": json.dumps(education),
+        },
+        files=[
+            ("diploma_bac2", ("bac2.pdf", b"%PDF-1.4 bac2", "application/pdf")),
+            ("diploma_licence", ("licence.pdf", b"%PDF-1.4 licence", "application/pdf")),
+            ("diploma_master", ("master.pdf", b"%PDF-1.4 master", "application/pdf")),
+            ("cin", ("cin.pdf", b"%PDF-1.4 cin", "application/pdf")),
+        ],
+    )
+
+    assert response.status_code == 200
+    profile = response.json()["profile"]
+    assert profile["education_details"] == education
+    assert profile["institution"] == "École Horizon"
+    assert profile["specialty"] == "Master en data science"
+
+
+def test_candidate_profile_rejects_missing_intermediate_education(client, candidate_token):
+    _, token = candidate_token
+    response = client.put(
+        "/api/candidate/profile",
+        headers=auth(token),
+        data={
+            "first_name": "Candidate",
+            "last_name": "Example",
+            "phone": "+212600000000",
+            "birth_date": "1998-01-01",
+            "gender": "Non renseigné",
+            "city": "Rabat",
+            "address": "",
+            "nationality": "Marocaine",
+            "education_level": "Bac+5",
+            "education_details": json.dumps([
+                {
+                    "level": "Bac+2",
+                    "institution": "Institut Atlas",
+                    "diploma": "Technicien spécialisé",
+                    "graduation_year": 2019,
+                },
+                {
+                    "level": "Bac+5",
+                    "institution": "École Horizon",
+                    "diploma": "Master en data science",
+                    "graduation_year": 2022,
+                },
+            ]),
+        },
+    )
+
+    assert response.status_code == 422
+    assert "chaque niveau" in response.json()["detail"].lower()
+
+
+def test_legacy_candidate_profile_keeps_its_education_visible(candidate_token):
+    user_id, _ = candidate_token
+    profile = database.save_candidate_profile(user_id, {
+        "first_name": "Candidate",
+        "last_name": "Example",
+        "phone": "+212600000000",
+        "birth_date": "1998-01-01",
+        "gender": "Non renseigné",
+        "city": "Rabat",
+        "address": "",
+        "nationality": "Marocaine",
+        "education_level": "Bac+3",
+        "institution": "Université Atlas",
+        "specialty": "Licence en informatique",
+        "graduation_year": 2021,
+    })
+
+    assert profile["education_details"] == [{
+        "level": "Bac+3",
+        "institution": "Université Atlas",
+        "diploma": "Licence en informatique",
+        "graduation_year": 2021,
+    }]
+
+
 def test_admin_can_create_publish_and_close_job(client, admin_token):
     _, token = admin_token
 
