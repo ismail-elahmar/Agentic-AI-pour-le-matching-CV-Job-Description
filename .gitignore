@@ -33,3 +33,16 @@ outputs/
 # Private data
 storage/
 demo-data/
+
+# Docker environment
+.env
+.env.*
+
+# Runtime data
+runtime/
+storage/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
