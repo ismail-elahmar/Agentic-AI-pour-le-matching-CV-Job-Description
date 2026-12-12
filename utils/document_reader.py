@@ -1,4 +1,5 @@
 
+import os
 import pymupdf
 import pytesseract
 
@@ -7,13 +8,22 @@ from pathlib import Path
 from io import BytesIO
 
 
-# Configuration Windows
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+def _configure_tesseract():
+    executable = os.getenv("TESSERACT_CMD")
+    if executable:
+        pytesseract.pytesseract.tesseract_cmd = executable
+    elif os.name == "nt":
+        windows_executable = Path(
+            r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        )
+        if windows_executable.is_file():
+            pytesseract.pytesseract.tesseract_cmd = str(windows_executable)
 
 
 def read_document(file_path: str) -> str:
+
+    _configure_tesseract()
+    language = os.getenv("TESSERACT_LANG", "fra+eng")
 
     path = Path(file_path)
 
@@ -45,7 +55,7 @@ def read_document(file_path: str) -> str:
                 # OCR
                 text = pytesseract.image_to_string(
                     image,
-                    lang="fra+eng",
+                    lang=language,
                     config="--psm 3"
                 )
             
@@ -61,7 +71,7 @@ def read_document(file_path: str) -> str:
 
         result = pytesseract.image_to_string(
             image,
-            lang="fra+eng",
+            lang=language,
             config="--psm 3"
         )
 

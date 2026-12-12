@@ -1,7 +1,36 @@
 
+import os
 import pymupdf
+import pytesseract
 from docx import Document
+from io import BytesIO
 from pathlib import Path
+from PIL import Image
+
+
+def _configure_tesseract():
+    """Use an explicitly configured executable, or the platform default."""
+    executable = os.getenv("TESSERACT_CMD")
+    if executable:
+        pytesseract.pytesseract.tesseract_cmd = executable
+    elif os.name == "nt":
+        windows_executable = Path(
+            r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        )
+        if windows_executable.is_file():
+            pytesseract.pytesseract.tesseract_cmd = str(windows_executable)
+
+
+def _ocr_pdf(file_path: str) -> str:
+    _configure_tesseract()
+    language = os.getenv("TESSERACT_LANG", "fra+eng")
+    pages = []
+    with pymupdf.open(file_path) as pdf:
+        for page in pdf:
+            pixmap = page.get_pixmap(matrix=pymupdf.Matrix(3, 3), alpha=False)
+            image = Image.open(BytesIO(pixmap.tobytes("png")))
+            pages.append(pytesseract.image_to_string(image, lang=language))
+    return "\n".join(pages).strip()
 
 
 def read_cv(file_path: str) -> str:
@@ -22,6 +51,9 @@ def read_cv(file_path: str) -> str:
                 text.append(page.get_text())
 
         result = "\n".join(text).strip()
+        # Preserve native PDF text extraction; use OCR only for image-only PDFs.
+        if not result:
+            result = _ocr_pdf(str(path))
 
     elif extension == ".docx":
 
